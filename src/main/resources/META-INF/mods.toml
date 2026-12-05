@@ -1,0 +1,64 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+#issueTrackerURL="https://change.me.to.your.issue.tracker.example.invalid/"
+#clientSideOnly=false
+
+[[mods]]
+    modId="instruction_ae"
+    version="0.1.0"
+    displayName="Instruction Applied Energistics"
+    #updateJSONURL="https://change.me.example.invalid/updates.json"
+    #displayURL="https://change.me.to.your.mods.homepage.example.invalid/"
+    #logoFile="examplemod.png"
+    #credits=""
+    authors="RtABC"
+    #displayTest="MATCH_VERSION"
+    #accessTransformers = []
+    description='''Use program to manage your AE and factory'''
+
+[[dependencies.instruction_ae]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+
+[[dependencies.instruction_ae]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
+
+[[dependencies.instruction_ae]]
+    modId="ae2"
+    mandatory=true
+    versionRange="[15.4.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+
+[[dependencies.instruction_ae]]
+    modId="guideme"
+    mandatory=true
+    versionRange="[20.1.7,20.2.0)"
+    ordering="AFTER"
+    side="BOTH"
+
+
+[[dependencies.instruction_ae]]
+    modId="glodium"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.instruction_ae]]
+    modId="graaljs"
+    mandatory=true
+    versionRange="[1.20.x-24.2.1-1-Forge,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "ae2:calculation_processor"
+    },
+    "B": {
+      "item": "ae2:engineering_processor"
+    }
+  },
+  "pattern": [
+    "  A",
+    " B ",
+    "A  "
+  ],
+  "result": {
+    "count": 2,
+    "item": "instruction_ae:instruction_memory"
+  },
+  "show_notification": true
+}

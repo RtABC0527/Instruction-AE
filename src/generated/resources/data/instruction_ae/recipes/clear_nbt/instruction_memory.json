@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "instruction_ae:instruction_memory"
+    }
+  ],
+  "result": {
+    "item": "instruction_ae:instruction_memory"
+  }
+}

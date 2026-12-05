@@ -1,0 +1,41 @@
+{
+  "includes": [
+    "common/common.json",
+    "common/player_inventory.json"
+  ],
+  "background": {
+    "texture": "guis/instruction_logistics_controller.png",
+    "srcRect": [0, 0, 176, 166]
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "gui.instruction_ae.title.instruction_logistics_controller.manage_page"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    }
+  },
+  "slots": {
+    "STORAGE": {
+      "left": 80,
+      "top": 47
+    }
+  },
+  "widgets": {
+    "switch_sfml": {
+      "left": -120,
+      "top": 0,
+      "width": 120,
+      "height": 20
+    },
+    "switch_JavaScript": {
+      "left": -120,
+      "top": 30,
+      "width": 120,
+      "height": 20
+    }
+  }
+}

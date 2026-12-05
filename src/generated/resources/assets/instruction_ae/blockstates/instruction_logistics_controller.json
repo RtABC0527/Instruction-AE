@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "instruction_ae:block/instruction_logistics_controller"
+    }
+  }
+}
