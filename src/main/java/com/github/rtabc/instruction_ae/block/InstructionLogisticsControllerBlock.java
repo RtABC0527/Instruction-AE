@@ -2,7 +2,6 @@ package com.github.rtabc.instruction_ae.block;
 
 import appeng.api.upgrades.IUpgradeInventory;
 import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
-import com.github.rtabc.instruction_ae.init.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,13 +34,15 @@ public class InstructionLogisticsControllerBlock extends Block implements Entity
         return new InstructionLogisticsControllerBlockEntity(pPos,pState);
     }
 
+    /**
+     * No block entity ticker on purpose: execution is driven by
+     * {@code com.github.rtabc.instruction_ae.program.runtime.ProgramScheduler}.
+     * Returning one here would give the controller two competing time sources.
+     */
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        if(level.isClientSide()) return null;
-        if(type != ModBlockEntities.INSTRUCTION_LOGISTICS_CONTROLLER_BLOCK_ENTITY.get()) return null;
-
-        return InstructionLogisticsControllerBlockEntity::tick;
+        return null;
     }
 
     @Override

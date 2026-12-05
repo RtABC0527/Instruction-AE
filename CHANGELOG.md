@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased] — 2026-12-05（P0：事件总线 + 调度器）
+
+只换「谁触发执行」，脚本语义不变。
+
+### Added
+
+- `program/event`：`ProgramEvent`（sealed）、`TickEvent`、`EventQueue`（有界 256，溢出丢最旧并计数）、
+  `EventBus`（按 topic 投递、pending tick 去重）、`ProgramEventSink`。
+- `program/runtime`：`TickSchedule`（相位与 due 判定）、`ProgramRuntime`（门禁 + dispatch）、
+  `ProgramRuntimeRegistry`（按维度 + 坐标，幂等注册）、`ProgramScheduler`（唯一 tick 钩子）。
+- `src/test`：`EventQueueTest`、`EventBusTest`、`TickScheduleTest`（纯 Java，不依赖 Minecraft）。
+
+### Changed
+
+- 控制器不再注册 `BlockEntityTicker`；执行改由 `ProgramScheduler` 在 `ServerTickEvent` 的 END 阶段统一驱动。
+- `InstructionLogisticsControllerBlockEntity`：删除静态 `tick`，新增 `isGridActive()` / `getBudget()` /
+  `getCachedProgramExecutor()`，在 `onLoad` 注册、`setRemoved` / `onChunkUnloaded` 注销。
+- 旧语义逐字保留：20 tick 周期、`(gameTime + phase) % 20`、网格门禁、`ProgramException` 只记日志、
+  每次执行后 `setChanged()`。
+
+### Notes
+
+- P0 只统计每 tick 耗时（超 20ms 时每 200 tick 打一条 warn），**不截断**；时间片留到 P2。
+- 控制器之间的执行顺序可能与旧版不同（原来按区块 ticker 顺序，现在按注册顺序）。
+- 已知问题 #6（每秒 `setChanged()`）本轮刻意保留，P5 再删。
+
+---
+
 ## [Unreleased] — 2026-12-05
 
 本轮改动集中在 **transfer（存取传输）层** 和 **脚本运行环境**：重写搬运流程、把配置改成对象传参、

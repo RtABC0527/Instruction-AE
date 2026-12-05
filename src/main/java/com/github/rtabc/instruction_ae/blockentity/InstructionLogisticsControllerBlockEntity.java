@@ -13,9 +13,9 @@ import com.github.rtabc.instruction_ae.init.ModBlockEntities;
 import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.menu.InstructionLogisticsControllerMenu;
+import com.github.rtabc.instruction_ae.program.runtime.ProgramRuntimeRegistry;
 import com.github.rtabc.instruction_ae.program.services.program.*;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContextImpl;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
 import net.minecraft.core.BlockPos;
@@ -24,7 +24,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -102,25 +101,23 @@ public class InstructionLogisticsControllerBlockEntity
         super(ModBlockEntities.INSTRUCTION_LOGISTICS_CONTROLLER_BLOCK_ENTITY.get(), pPos, pBlockState);
     }
 
-    public static <T extends BlockEntity> void tick(Level level, BlockPos blockPos, BlockState blockState, T entity) {
-        if (level.isClientSide()) return;
-        if (! (entity instanceof InstructionLogisticsControllerBlockEntity be )) return;
-        if (be.mainGridNode == null || !be.mainGridNode.isActive()) return;
-        int phase = Math.floorMod(be.getBlockPos().hashCode(), 20);
-        if ((level.getGameTime() + phase) % 20 != 0) return;
-        if (be.cachedProgramExecutor == null) return;
-
-        try {
-            be.cachedProgramExecutor.execute(new ProgramContextImpl<>(be, be.labels, be.getOwnerPlayer(), be.budget));
-        } catch (ProgramException e) {
-            log.info(e.getMessage());
-        }
-
-        be.setChanged();
-    }
-
     public ItemStackHandler getItemHandler() {
         return itemHandler;
+    }
+
+    /** Compiled program cache, null when nothing usable is inserted. */
+    public ProgramExecutor getCachedProgramExecutor() {
+        return cachedProgramExecutor;
+    }
+
+    /** Per-execution limits, rebuilt whenever upgrades change. */
+    public ProgramExecutionBudget getBudget() {
+        return budget;
+    }
+
+    /** True when the grid node exists and is powered/connected, i.e. the script may run. */
+    public boolean isGridActive() {
+        return mainGridNode != null && mainGridNode.isActive();
     }
 
     @Override
@@ -195,11 +192,13 @@ public class InstructionLogisticsControllerBlockEntity
         super.onLoad();
         if (level == null || level.isClientSide()) return;
         getMainGridNode().create(level,getBlockPos());
+        ProgramRuntimeRegistry.register(this);
     }
 
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
+        ProgramRuntimeRegistry.unregister(this);
         if(mainGridNode == null) return;
         mainGridNode.destroy();
     }
@@ -228,6 +227,7 @@ public class InstructionLogisticsControllerBlockEntity
     @Override
     public void setRemoved() {
         super.setRemoved();
+        ProgramRuntimeRegistry.unregister(this);
         if(mainGridNode == null) return;
         mainGridNode.destroy();
     }

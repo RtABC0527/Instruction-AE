@@ -1,6 +1,7 @@
 # P0 执行清单：总线 + 调度器（语义 1:1）
 
 > 前置：设计稿见 [event-driven-architecture.md](event-driven-architecture.md)
+> 状态：**已实现**，变更明细见 CHANGELOG 顶部条目。
 > P0 的唯一目标：**把「谁触发执行」从 BE 轮询换成总线 + 调度器，且行为与今天完全一致**。
 > P0 不新增任何脚本能力。
 
