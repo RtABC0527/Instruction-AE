@@ -17,7 +17,6 @@ import com.github.rtabc.instruction_ae.program.runtime.ProgramRuntimeRegistry;
 import com.github.rtabc.instruction_ae.program.services.program.*;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutionBudget;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -35,7 +34,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
-import java.util.Objects;
 import java.util.UUID;
 
 import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.getProgramLang;
@@ -61,7 +59,8 @@ public class InstructionLogisticsControllerBlockEntity
     public String programLang = "";
     public CompoundTag labels = new CompoundTag();
 
-    private ProgramExecutor cachedProgramExecutor;
+    private boolean programValid;
+    private int programRevision;
     private ProgramExecutionBudget budget = new ProgramExecutionBudget.Builder().build();
     private UUID owner;
 
@@ -81,16 +80,9 @@ public class InstructionLogisticsControllerBlockEntity
         @Override
         protected void onContentsChanged(int slot) {
             if(slot == MEMORY_SLOT) {
-                cachedProgramExecutor = null;
-
                 programText = getProgramText(this.getStackInSlot(MEMORY_SLOT));
                 programLang = getProgramLang(this.getStackInSlot(MEMORY_SLOT));
-
-                try {
-                    cachedProgramExecutor = Objects.requireNonNull(ProgramLangRegistries.byId(programLang)).compile(programText);
-                } catch (ProgramException | NullPointerException e) {
-                    log.info(e.getMessage());
-                }
+                recompile();
             }
             super.onContentsChanged(slot);
             setChanged();
@@ -105,9 +97,32 @@ public class InstructionLogisticsControllerBlockEntity
         return itemHandler;
     }
 
-    /** Compiled program cache, null when nothing usable is inserted. */
-    public ProgramExecutor getCachedProgramExecutor() {
-        return cachedProgramExecutor;
+    /** True when the inserted program parses; execution itself is driven by the runtime. */
+    public boolean isProgramValid() {
+        return programValid;
+    }
+
+    /** Bumped on every recompile, so the runtime can tell a stale session from a fresh one. */
+    public int getProgramRevision() {
+        return programRevision;
+    }
+
+    /** Validates the program text and marks it as a new revision. */
+    private void recompile() {
+        programValid = false;
+        programRevision++;
+
+        ProgramLanguage language = ProgramLangRegistries.byId(programLang);
+        if (language == null) {
+            return;
+        }
+
+        try {
+            language.validate(programText);
+            programValid = true;
+        } catch (ProgramException e) {
+            log.info(e.getMessage());
+        }
     }
 
     /** Per-execution limits, rebuilt whenever upgrades change. */
@@ -139,12 +154,7 @@ public class InstructionLogisticsControllerBlockEntity
         owner = pTag.getUUID("owner");
         programText = getProgramText(itemHandler.getStackInSlot(MEMORY_SLOT));
         programLang = getProgramLang(itemHandler.getStackInSlot(MEMORY_SLOT));
-        try {
-            cachedProgramExecutor = Objects.requireNonNull(ProgramLangRegistries.byId(programLang)).compile(programText);
-        } catch (ProgramException | NullPointerException e) {
-            cachedProgramExecutor = null;
-            log.info(e.getMessage());
-        }
+        recompile();
     }
 
     //About Menu

@@ -9,7 +9,7 @@
 
 | 主线 | 起点 | 终点 |
 |---|---|---|
-| **程序怎么进来** | 玩家把指令内存放进控制器槽位 | `cachedProgramExecutor` 里有一个编译好的可执行体 |
+| **程序怎么进来** | 玩家把指令内存放进控制器槽位 | 程序通过语法校验，revision +1 |
 | **程序怎么跑** | 服务端 tick | `Executors` → 脚本 → `API.*` 调用 |
 | **东西怎么搬** | 脚本调 `API.IO.transfer` | 源方块少一组、目标方块多一组 |
 
@@ -49,7 +49,7 @@
 | `upgradeInventory` | 8 格升级卡，变化时重算预算与功耗 |
 | `labels` | `标签名 → long[]`，控制器自己的一份副本 |
 | `programText` / `programLang` | 从内存物品读来的缓存（**不存盘**，程序真相在物品上） |
-| `cachedProgramExecutor` | 编译结果；槽位一变就重建 |
+| `programValid` / `programRevision` | 是否能解析；每次重编译 revision +1，运行时靠它判断会话是否过期 |
 | `budget` | 本次执行的限额 |
 | `mainGridNode` | AE2 网格节点，`isGridActive()` 的门禁来源 |
 
@@ -98,12 +98,12 @@ ServerTickEvent(END)
 
 | 类 | 职责 |
 |---|---|
-| `program/services/program/ProgramLanguage` | 语言接口：`getID/getFileSuffix/compile(源码) → ProgramExecutor` |
+| `program/services/program/ProgramLanguage` | 语言接口：`getID/getFileSuffix/validate(源码)` + `openSession(...)` |
 | `program/services/program/ProgramLangRegistries` | `id → language`，目前只注册了 JavaScript |
 | `program/langs/JavaScript/JavaScriptLanguage` | 真正的执行器：Graal 引擎、`HostAccess.EXPLICIT + 数组/列表访问`、每次执行 `budget.reset()`、看门狗线程在 `3×maxMillis` 时请求中断、把 `PolyglotException` 翻译成 `ProgramException` |
-| `program/services/program/execute/ProgramExecutor` | 函数式接口，`execute(ctx)`。语言与调度器之间唯一的契约 |
+| `program/services/program/ProgramSession` | 有状态程序：`isStateful/dispatch/isUsable/close`，语言与运行时之间唯一的契约 |
 
-注意：**每次执行都新建一个 Context 再关掉**，所以脚本没有跨次状态——这正是 P2 要改的地方。
+注意：程序只在会话打开时执行一次；之后每个事件派发只调对应处理器，顶层代码不会再跑。
 
 ---
 
@@ -209,11 +209,11 @@ IOAPI.transfer
 2. 对每个 ServerLevel → ProgramRuntimeRegistry.all(level)
 3. 对每个 runtime：
    a. BE 已移除 → unregister，跳过
-   b. isDue(gameTime) && isRunnable()（网格活跃 && 有编译结果）
+   b. isDue(gameTime) && isRunnable()（网格活跃 && 程序可解析）
         → EventBus.publish(runtime, ProgramTickEvent)
    c. runtime.drain() → 弹出事件 → dispatch
 4. dispatch(tick) → runProgram()
-   → ProgramExecutor.execute(new ProgramContextImpl(be, labels, owner, budget))
+   → ProgramSession.dispatch(context, event)  （首个 tick 会先 openSession，即执行一次顶层代码）
 5. JavaScriptLanguage.execute
    → budget.reset()
    → 新建 Graal Context，注入 API，eval 源码
@@ -259,8 +259,9 @@ API.IO.transfer(src, dst, stack{key,amount}, cfg)
 |---|---|
 | P0 总线 + 调度器 | 已完成，游戏内验证通过 |
 | P1 其它事件源 | **未做**（你说先只保留 tick） |
-| P2 `API.on` + 常驻 Context | 未做——这是「脚本能订阅事件」的门槛 |
+| P2 `API.on` + 常驻 Context | 已完成；反复执行路径已删除 |
 | P3 传输作业化 | 未做 |
 | P4 ME 监听 | 未做 |
 
-现阶段脚本仍然是「每次全新 Context、从头跑一遍」，事件模型只用来决定"什么时候跑"。
+现阶段只有一种执行模型：程序在会话打开时跑一次，之后只响应事件。还没有注册任何事件源的
+其它 topic（`grid:state` 等），所以脚本目前只能订阅 `tick`。

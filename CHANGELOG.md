@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased] — 2026-12-06（移除反复执行，单一事件模型）
+
+### Breaking Changes
+
+- **程序不再每个 tick 重跑一遍**。顶层代码在会话打开时执行一次，之后只有 `API.on` 注册的处理器响应事件。
+- 依赖"每次重跑清空变量"的旧程序需要改写：把周期逻辑包进 `API.on("tick", fn)`。
+- `ProgramLanguage.compile(...)` 与 `ProgramExecutor` 删除，改为 `validate(...)` + `openSession(...)`。
+- 控制器不再缓存可执行体：`getCachedProgramExecutor()` 由 `isProgramValid()` / `getProgramRevision()` 取代。
+
+### Changed
+
+- `ProgramRuntime` 删除 `STATEFUL` / `LEGACY` 双模式，只剩一条路径：一个控制器一个会话。
+- 会话在程序文本变更（revision +1）、被看门狗打断、或区块重新加载时重建。
+- 会话构建失败会被记住，不会每个 tick 重试（否则等于把反复执行从后门放回来）。
+
+### Notes
+
+- 没有注册任何处理器的程序只会执行一次，并在日志里留下一条提示，这是预期行为。
+- `JavaScriptLanguage` 里的静态执行方法已删除，看门狗只服务常驻会话。
+
+---
+
 ## [Unreleased] — 2026-12-06（P2：API.on 与常驻 Context）
 
 脚本第一次能注册事件处理器、能跨 tick 保留状态；没写 `API.on` 的旧程序行为不变。

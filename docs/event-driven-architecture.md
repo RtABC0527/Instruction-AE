@@ -1,6 +1,6 @@
 # 事件驱动架构设计（v2）
 
-> 状态：**P0–P2 已实现**（事件总线 / 调度器 / `API.on` 常驻 Context），P3 及以后仍是设计
+> 状态：**P0–P2 已实现**（事件总线 / 调度器 / 单一事件驱动模型），P3 及以后仍是设计
 > 日期：2026-12-05
 > 范围：控制器执行链路、脚本运行时、传输执行器
 
@@ -189,26 +189,19 @@ API.off(handle)             // 手动注销，handle 是 on/once 的返回值
 | `data` | 该类型的只读载荷 |
 | `cause` | 可选，触发它的 job id / 事件序号 |
 
-### 6.4 双模式：靠 `API.on` 判定，不写 NBT
+### 6.4 只有一种模式：程序跑一次，之后只响应事件
 
-| 模式 | 判定 | 执行方式 | 状态 |
-|---|---|---|---|
-| `STATEFUL` | setup 期间调用过 `API.on/once` | 常驻 Context，setup 一次，之后只 dispatch | 跨事件保留 |
-| `LEGACY` | 一次 setup 跑完，没有任何注册 | 每次事件新建 Context + eval + close（= 今天的语义） | 每次清空 |
+| 项 | 约定 |
+|---|---|
+| 生命周期 | 程序在会话打开时执行一次（顶层代码），期间用 `API.on` 登记处理器 |
+| 之后 | 只有事件到达时调用对应处理器，**顶层代码不会再执行** |
+| 状态 | 顶层 `let/const` 与闭包在会话存续期间一直有效 |
+| 会话重建 | 程序文本改变（revision +1）、被看门狗打断、区块重新加载时丢弃并重开 |
 
-**判定流程（惰性、只用一次跑）**：
-
-```
-第一个事件到达 →
-  在"临时 Context"里执行整段源码
-    ├─ 期间 API.on 被调用 → 保留这个 Context，注册表生效 → STATEFUL，继续 dispatch 当前事件
-    └─ 没有任何注册     → 这次执行本身就是 LEGACY 的首次执行（副作用已发生）
-                         丢弃临时 Context → 之后每个事件都新建 Context
-```
-
-- 好处：**不需要在 NBT 里加 `programMode` 字段**，模式永远是当前程序文本的函数；改程序即自动重新判定。
-- 代价：LEGACY 的首次执行发生在第一个事件上（而不是插入瞬间），与今天"插入后的下一个 tick 执行"一致。
-- **判定必须保守**：只要没看到 `API.on/once` 就是 LEGACY。绝不能靠"看起来像新写法"去猜。
+- 早期设计里的 `LEGACY`（每个 tick 新建 Context 重跑整段）**已移除**：它会让脚本存在两套语义，
+  也不符合"事件驱动"的目标。
+- 没有注册任何处理器的程序只会执行一次，然后在日志里留下一条提示；这是预期行为，不是 bug。
+- 因此模式不需要写进 NBT，也不需要在源码里做任何标记：程序文本本身就是唯一依据。
 
 ### 6.5 示例
 
@@ -351,7 +344,7 @@ job.id / job.isDone() / job.cancel() / job.result()
 | `program/event/EventBus` | topic 路由 + 订阅过滤 |
 | `program/event/EventQueue` | 有界环形队列 + 合并 + 溢出计数 |
 | `program/event/EventCoalescer` | 合并规则表 |
-| `program/script/ScriptHost` | 常驻 Context 与 LEGACY/STATEFUL 判定 |
+| `langs/JavaScript/JavaScriptSession` | 常驻 Context、处理器注册与事件派发 |
 | `program/script/HandlerRegistry` | `API.on/off` 落地 |
 | `program/job/TransferJob` / `JobTable` / `JobHandle` | 切片作业 |
 
@@ -377,7 +370,7 @@ job.id / job.isDone() / job.cancel() / job.result()
 |---|---|---|---|
 | **P0** | EventBus + Scheduler，把现有 20-tick 调用包成 `tick` 事件，**行为与今天完全一致** | 旧程序无变化；tick 耗时不变 | 删钩子即回退 |
 | **P1** | 接事件源：`grid:state`、`memory:*`、`labels:applied`、`neighbor:changed`、`time:*` | 断频道立即停；插内存立即生效；插卡不影响执行 | 保留旧 tick 路径 |
-| **P2** | 常驻 Context + `API.on` + 惰性双模式判定 | 状态跨 tick 保留；LEGACY 结果与 P0 一致 | 强制 LEGACY 开关 |
+| **P2** | 常驻 Context + `API.on` + 移除反复执行 | 状态跨 tick 保留；处理器按事件触发 | 回退到 P0 提交 |
 | **P3** | `TransferExecutor.step` + 作业表 + `job:done` | 单 tick 搬 500 组不超时；`moved/lost` 与旧实现一致 | 保留同步 `execute` |
 | **P4** | ME 存储监听（白名单 + 限流） | 网络变化只触发订阅者 | 关闭订阅 |
 | **P5** | trace / 计数 / GUI、文档、删除旧 tick 路径 | CHANGELOG §5 四步人工验证通过 | — |
@@ -389,7 +382,7 @@ job.id / job.isDone() / job.cancel() / job.result()
 - `EventBus` / `EventQueue` / `Coalescer`：纯 Java，无 Minecraft 依赖，直接单测。
 - `ProgramScheduler`：注入假 `gameTime` 与桩 `ProgramLanguage`，验证轮转与预算。
 - `TransferExecutor.step`：假 `ResourcePort`，验证切片后 `moved/lost/failedAt` 与一次性执行一致。
-- 兼容回归：固定一组 LEGACY 程序，P0 前后对比 `TransferResult` 与副作用序列。
+- 兼容回归：固定一组只含顶层代码的程序，确认它们只执行一次且日志有提示。
 
 ---
 
@@ -397,11 +390,11 @@ job.id / job.isDone() / job.cancel() / job.result()
 
 | 旧写法 | 新模型下的行为 |
 |---|---|
-| 顶层直接 `API.IO.transfer(...)` | LEGACY，每次 `tick` 事件重跑，语义不变 |
+| 顶层直接 `API.IO.transfer(...)` | **只执行一次**（会话打开时），不再每秒重复；需要周期执行必须包进 `API.on("tick", fn)` |
+| 依赖"每次重跑清空变量" | 不再成立：变量在会话存续期间保留 |
 | `API.stop()` | 仍抛 `ProgramStopException`，终止本次 dispatch |
-| 依赖"每次重跑清空变量" | LEGACY 保留该语义；判定保守，不会误进 STATEFUL |
-| `getBlocksByLabel(...)[0]` | 数组访问已放开，两种模式都可用 |
-| 长时间 `while` | 预算/看门狗照旧打断；LEGACY 每次重建，等价 |
+| `getBlocksByLabel(...)[0]` | 数组访问已放开，处理器里正常可用 |
+| 长时间 `while` | 预算/看门狗照旧打断；打断后会话作废并在下一 tick 重建（状态丢失） |
 | 程序放在指令内存里跨控制器移动 | 不变：物品在哪，程序就在哪 |
 
 ---
@@ -415,7 +408,7 @@ job.id / job.isDone() / job.cancel() / job.result()
 | GraalJS 非线程安全 | 崩溃 | 硬约束：只在服务端线程 dispatch |
 | 切片后语义漂移 | 与旧版结果不一致 | `step` 复用同一段 Move 逻辑 + 对比测试 |
 | 中断重建丢状态 | 行为跳变 | 发 `context:rebuilt`，不自动重跑 |
-| 模式误判 | 旧程序状态被意外保留 | 只有看到 `API.on/once` 才进 STATEFUL |
+| 旧程序不再周期执行 | 玩家以为坏了 | 无处理器时写一条日志提示；后续在 GUI 里显示 |
 
 仍待定：
 

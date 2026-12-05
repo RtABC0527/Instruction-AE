@@ -1,20 +1,17 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 
-import com.github.rtabc.instruction_ae.program.services.program.*;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramBudgetException;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramStopException;
+import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
+import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
 import net.minecraft.network.chat.Component;
 import org.graalvm.polyglot.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.script.*;
 import java.time.Duration;
-import java.util.concurrent.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
 
 public class JavaScriptLanguage implements ProgramLanguage {
@@ -55,9 +52,8 @@ public class JavaScriptLanguage implements ProgramLanguage {
     }
 
     @Override
-    public ProgramExecutor compile(String program) throws ProgramException {
-        final Source source = compileSource(program);
-        return ctx -> execute(source, ctx);
+    public void validate(String program) throws ProgramException {
+        compileSource(program);
     }
 
     @Override
@@ -65,7 +61,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
         return JavaScriptSession.open(program, contexts);
     }
 
-    /** Parses the program once; shared by the stateless executor and the stateful session. */
+    /** Parses the program once; execution is always driven by a {@link ProgramSession}. */
     static Source compileSource(String program) throws ProgramException {
         if(program == null || program.isBlank()) throw new ProgramException("Empty program");
 
@@ -90,51 +86,6 @@ public class JavaScriptLanguage implements ProgramLanguage {
         }
 
         return source;
-    }
-
-    private static void execute(Source source, ProgramContext ctx) throws ProgramException {
-        ctx.budget().reset();
-        Context context = createContext();
-
-        long maxMillis = ctx.budget().maxMillis;
-
-        ScheduledFuture<?> timer = null;
-        if (maxMillis > 0) {
-            timer = WATCHDOG.schedule(
-                    () -> interruptQuietly(context, maxMillis),
-                    maxMillis * 3 ,
-                    TimeUnit.MILLISECONDS);
-        }
-
-        try{
-            context.getBindings("js")
-                    .putMember("API", new API(ctx));
-
-            context.eval(source);
-        } catch (PolyglotException e) {
-            if(e.isInterrupted()){
-                throw new ProgramException("Execution interrupted: " + e.getMessage());
-            }if(e.isCancelled()){
-                throw new ProgramException("Execution cancelled: " + e.getMessage());
-            } else if (e.isHostException()) {
-                Throwable hostException = e.asHostException();
-
-                if (hostException instanceof ProgramBudgetException budgetException) {
-                    throw new ProgramException("Execution budget exceeded: " + budgetException.getMessage());
-                }
-
-                if (hostException instanceof ProgramStopException stopException) {
-                    throw new ProgramException("Script stopped: " + stopException.getMessage());
-                }
-            }
-
-            throw new ProgramException(
-                    "JavaScript execution error: " + formatError(e)
-            );
-        }finally {
-            if(timer != null) timer.cancel(false);
-            context.close(true);
-        }
     }
 
     static void interruptQuietly(Context context, long maxMillis) {

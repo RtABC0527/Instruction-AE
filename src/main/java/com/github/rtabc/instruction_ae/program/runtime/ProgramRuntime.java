@@ -11,7 +11,6 @@ import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContextImpl;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,44 +19,27 @@ import java.util.Set;
 /**
  * Execution state of one controller.
  *
- * <p>Everything the scheduler needs to know about a controller lives here: when it is due,
- * whether it may run, and what to do with an event. The block entity stays a passive data
- * holder.</p>
+ * <p>A controller owns exactly one {@link ProgramSession}. The program is evaluated once when
+ * the session is opened; everything after that is a reaction to events. There is no
+ * "re-run the whole program every tick" path: a program that never registers a handler simply
+ * runs once and then waits.</p>
  *
- * <p>Two execution modes coexist:</p>
- * <ul>
- *   <li>{@code STATEFUL} — the program registered handlers through {@code API.on} while being
- *       set up, so one Graal context is kept alive and only handlers run per event.</li>
- *   <li>{@code LEGACY} — no registration happened, so the whole program is re-evaluated in a
- *       fresh context per tick, exactly like before P2.</li>
- * </ul>
- *
- * <p>The mode is decided by a single probe run, never by guessing from the source text: a
- * false "stateful" would silently stop old programs from running.</p>
+ * <p>A session is rebuilt when the program text changes (revision bump), when it was
+ * interrupted, or after the controller was reloaded.</p>
  */
 public final class ProgramRuntime implements ProgramEventSink {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramRuntime.class);
     private static final Set<String> TOPICS = Set.of(ProgramTickEvent.TOPIC);
 
-    private enum Mode {
-        /** No tick has run yet, or the program changed. */
-        UNDECIDED,
-        /** Persistent context, only handlers run. */
-        STATEFUL,
-        /** Fresh context and full re-evaluation per tick. */
-        LEGACY
-    }
-
     private final InstructionLogisticsControllerBlockEntity blockEntity;
     private final int phase;
     private final EventQueue queue = new EventQueue();
     private long sequence;
 
-    private Mode mode = Mode.UNDECIDED;
     private ProgramSession session;
-    private ProgramExecutor sessionExecutor;
-    private boolean skipLegacyRun;
+    private int sessionRevision = -1;
+    private boolean prepared;
 
     ProgramRuntime(InstructionLogisticsControllerBlockEntity blockEntity) {
         this.blockEntity = blockEntity;
@@ -86,19 +68,16 @@ public final class ProgramRuntime implements ProgramEventSink {
         return TickSchedule.isDue(gameTime, phase);
     }
 
-    /**
-     * The old tick gate: no grid power or no compiled program means "do not run".
-     */
+    /** No grid power or no parseable program means "do not run". */
     public boolean isRunnable() {
-        return blockEntity.isGridActive() && blockEntity.getCachedProgramExecutor() != null;
+        return blockEntity.isGridActive() && blockEntity.isProgramValid();
     }
 
     /**
      * Handles one event.
      *
-     * <p>Only {@code tick} means "run the program". Every other topic is a notification about
-     * the controller itself; until they have handlers, running the script for them would
-     * silently multiply its execution rate.</p>
+     * <p>Only {@code tick} currently reaches a session. Future topics will be delivered the
+     * same way; the program decides what to do with them through its handlers.</p>
      */
     public void dispatch(ProgramEvent event) {
         if (!ProgramTickEvent.TOPIC.equals(event.topic())) {
@@ -108,31 +87,18 @@ public final class ProgramRuntime implements ProgramEventSink {
     }
 
     private void runTick(ProgramEvent event) {
-        ProgramExecutor executor = blockEntity.getCachedProgramExecutor();
-        if (executor == null || !blockEntity.isGridActive()) {
+        if (!blockEntity.isGridActive() || !blockEntity.isProgramValid()) {
             return;
         }
 
-        // Stale session: the program item changed, or the context was interrupted.
-        if (session != null && (sessionExecutor != executor || !session.isUsable())) {
-            closeSession();
-        }
-
-        if (mode == Mode.UNDECIDED) {
-            resolveMode(executor);
+        ensureSession();
+        if (session == null) {
+            return;
         }
 
         try {
-            if (mode == Mode.STATEFUL && session != null) {
-                blockEntity.getBudget().reset();
-                session.dispatch(context(), event);
-            } else if (skipLegacyRun) {
-                // The probe execution already counted as this tick's run.
-                skipLegacyRun = false;
-            } else {
-                blockEntity.getBudget().reset();
-                executor.execute(context());
-            }
+            blockEntity.getBudget().reset();
+            session.dispatch(context(), event);
         } catch (ProgramException e) {
             LOG.info(e.getMessage());
         }
@@ -141,31 +107,36 @@ public final class ProgramRuntime implements ProgramEventSink {
     }
 
     /**
-     * Single probe run: evaluate the program once. If it registered handlers we keep that
-     * context, otherwise we fall back to legacy mode and count the probe as the first run.
+     * Opens the session for the current program revision, at most once per revision.
+     *
+     * <p>Failures are remembered: a broken program must not be re-evaluated on every tick,
+     * which would be the old "run again every tick" behaviour coming back through the back
+     * door.</p>
      */
-    private void resolveMode(ProgramExecutor executor) {
+    private void ensureSession() {
+        int revision = blockEntity.getProgramRevision();
+        if (prepared && revision == sessionRevision && (session == null || session.isUsable())) {
+            return;
+        }
+
+        closeSession();
+        sessionRevision = revision;
+        prepared = true;
+
         ProgramLanguage language = ProgramLangRegistries.byId(blockEntity.programLang);
         if (language == null) {
-            mode = Mode.LEGACY;
             return;
         }
 
         try {
-            ProgramSession opened = language.openSession(blockEntity.programText, this::context);
-            if (opened.isStateful()) {
-                session = opened;
-                sessionExecutor = executor;
-                mode = Mode.STATEFUL;
-            } else {
-                opened.close();
-                mode = Mode.LEGACY;
-                skipLegacyRun = true;
+            session = language.openSession(blockEntity.programText, this::context);
+            if (!session.isStateful()) {
+                LOG.info("Program at {} registered no event handlers: it runs once at startup and"
+                        + " then waits for events.", blockEntity.getBlockPos());
             }
         } catch (ProgramException | RuntimeException e) {
-            LOG.info("Event mode unavailable, falling back to legacy execution: {}", e.getMessage());
-            mode = Mode.LEGACY;
-            skipLegacyRun = true;
+            session = null;
+            LOG.info("Program setup failed at {}: {}", blockEntity.getBlockPos(), e.getMessage());
         }
     }
 
@@ -182,14 +153,13 @@ public final class ProgramRuntime implements ProgramEventSink {
             session.close();
             session = null;
         }
-        sessionExecutor = null;
-        mode = Mode.UNDECIDED;
-        skipLegacyRun = false;
     }
 
-    /** Releases the persistent context; called when the controller is removed. */
+    /** Releases the session; called when the controller is removed. */
     public void close() {
         closeSession();
+        prepared = false;
+        sessionRevision = -1;
         queue.clear();
     }
 

@@ -7,8 +7,8 @@ import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramC
 /**
  * A long-lived program instance that keeps its own state and receives events.
  *
- * <p>Only languages that can keep a runtime alive across events implement this; for everyone
- * else the scheduler keeps using the stateless {@link ProgramExecutor} path.</p>
+ * <p>The runtime keeps exactly one session per controller. A program is evaluated once when the
+ * session is opened and then only reacts to events.</p>
  */
 public interface ProgramSession extends AutoCloseable {
 
