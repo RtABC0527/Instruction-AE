@@ -24,14 +24,14 @@
 **新建** `program/event/ProgramEvent.java`
 
 ```java
-public sealed interface ProgramEvent permits TickEvent {
+public sealed interface ProgramEvent permits ProgramTickEvent {
     String topic();
     long gameTime();
     long sequence();
 }
 ```
 
-**新建** `program/event/TickEvent.java`：`record TickEvent(long gameTime, long sequence) implements ProgramEvent`
+**新建** `program/event/ProgramTickEvent.java`：`record ProgramTickEvent(long gameTime, long sequence) implements ProgramEvent`
 
 - `topic()` 返回 `"tick"`。
 - 不加 `data`、不加 `runtimeId`（P0 用不到，等 P2 再长）。
@@ -160,7 +160,7 @@ public final class ProgramScheduler {
 for (ServerLevel level : server.getAllLevels())
   for (ProgramRuntime rt : ProgramRuntimeRegistry.all(level))
      if (!rt.isRunnable()) { rt.queue().clear(); continue; }   // 不排队、不积压
-     if (rt.isDue(level.getGameTime())) bus.publish(rt, new TickEvent(...))
+     if (rt.isDue(level.getGameTime())) bus.publish(rt, new ProgramTickEvent(...))
      while (!rt.queue().isEmpty()) rt.dispatch(rt.queue().poll())
 ```
 

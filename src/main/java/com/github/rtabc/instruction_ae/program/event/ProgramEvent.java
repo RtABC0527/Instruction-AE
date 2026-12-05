@@ -6,7 +6,7 @@ package com.github.rtabc.instruction_ae.program.event;
  * <p>Events are immutable and carry only the minimum information needed to describe what
  * changed; they never carry snapshots of world state.</p>
  */
-public sealed interface ProgramEvent permits TickEvent {
+public sealed interface ProgramEvent permits ProgramTickEvent {
 
     /** Topic this event is delivered under, e.g. {@code "tick"}. */
     String topic();

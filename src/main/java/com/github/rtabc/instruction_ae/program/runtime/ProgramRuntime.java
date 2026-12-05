@@ -4,7 +4,7 @@ import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControlle
 import com.github.rtabc.instruction_ae.program.event.EventQueue;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
 import com.github.rtabc.instruction_ae.program.event.ProgramEventSink;
-import com.github.rtabc.instruction_ae.program.event.TickEvent;
+import com.github.rtabc.instruction_ae.program.event.ProgramTickEvent;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContextImpl;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
@@ -26,7 +26,7 @@ import java.util.Set;
 public final class ProgramRuntime implements ProgramEventSink {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramRuntime.class);
-    private static final Set<String> TOPICS = Set.of(TickEvent.TOPIC);
+    private static final Set<String> TOPICS = Set.of(ProgramTickEvent.TOPIC);
 
     private final InstructionLogisticsControllerBlockEntity blockEntity;
     private final int phase;

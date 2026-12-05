@@ -2,7 +2,7 @@ package com.github.rtabc.instruction_ae.program.runtime;
 
 import com.github.rtabc.instruction_ae.InstructionAE;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
-import com.github.rtabc.instruction_ae.program.event.TickEvent;
+import com.github.rtabc.instruction_ae.program.event.ProgramTickEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.TickEvent;
@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Replaces the per-block-entity ticker: instead of 20 blocks each doing their own phase
  * arithmetic, the scheduler walks the registry once per server tick, publishes a
- * {@link TickEvent} to runtimes that are due, and drains their queues.</p>
+ * {@link ProgramTickEvent} to runtimes that are due, and drains their queues.</p>
  *
  * <p>P0 measures but never cuts: the documented per-runtime slice is not enforced yet, because
  * a script that legitimately takes 6 ms would be truncated and the "identical to the old
@@ -90,7 +90,7 @@ public final class ProgramScheduler {
             }
 
             if (runtime.isDue(gameTime)) {
-                EventBus.get().publish(runtime, new TickEvent(gameTime, runtime.nextSequence()));
+                EventBus.get().publish(runtime, new ProgramTickEvent(gameTime, runtime.nextSequence()));
             }
 
             dispatched += runtime.drain();

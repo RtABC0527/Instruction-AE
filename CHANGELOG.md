@@ -6,7 +6,7 @@
 
 ### Added
 
-- `program/event`：`ProgramEvent`（sealed）、`TickEvent`、`EventQueue`（有界 256，溢出丢最旧并计数）、
+- `program/event`：`ProgramEvent`（sealed）、`ProgramTickEvent`、`EventQueue`（有界 256，溢出丢最旧并计数）、
   `EventBus`（按 topic 投递、pending tick 去重）、`ProgramEventSink`。
 - `program/runtime`：`TickSchedule`（相位与 due 判定）、`ProgramRuntime`（门禁 + dispatch）、
   `ProgramRuntimeRegistry`（按维度 + 坐标，幂等注册）、`ProgramScheduler`（唯一 tick 钩子）。
@@ -25,6 +25,7 @@
 - P0 只统计每 tick 耗时（超 20ms 时每 200 tick 打一条 warn），**不截断**；时间片留到 P2。
 - 控制器之间的执行顺序可能与旧版不同（原来按区块 ticker 顺序，现在按注册顺序）。
 - 已知问题 #6（每秒 `setChanged()`）本轮刻意保留，P5 再删。
+- 领域事件 `TickEvent` 改名 `ProgramTickEvent`，避免与 Forge 的 `net.minecraftforge.event.TickEvent` 重名。
 
 ---
 

@@ -104,7 +104,7 @@
 ### 4.2 事件对象
 
 ```java
-public sealed interface ProgramEvent permits TickEvent, GridStateEvent, StorageEvent, ... {
+public sealed interface ProgramEvent permits ProgramTickEvent, GridStateEvent, StorageEvent, ... {
     String topic();
     long gameTime();
     long sequence();   // 每 runtime 单调递增，仅用于本地排序/去重

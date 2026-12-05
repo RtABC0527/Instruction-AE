@@ -42,7 +42,7 @@ public final class EventBus {
             return false;
         }
         // A pending tick already tells the runtime "you may run"; a second one adds nothing.
-        if (TickEvent.TOPIC.equals(event.topic()) && target.queue().hasTopic(TickEvent.TOPIC)) {
+        if (ProgramTickEvent.TOPIC.equals(event.topic()) && target.queue().hasTopic(ProgramTickEvent.TOPIC)) {
             return false;
         }
         return target.queue().offer(event);

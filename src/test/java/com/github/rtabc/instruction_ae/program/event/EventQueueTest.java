@@ -13,8 +13,8 @@ class EventQueueTest {
     void keepsFifoOrder() {
         EventQueue queue = new EventQueue(4);
 
-        assertTrue(queue.offer(new TickEvent(1L, 1L)));
-        assertTrue(queue.offer(new TickEvent(2L, 2L)));
+        assertTrue(queue.offer(new ProgramTickEvent(1L, 1L)));
+        assertTrue(queue.offer(new ProgramTickEvent(2L, 2L)));
 
         assertEquals(1L, queue.poll().gameTime());
         assertEquals(2L, queue.poll().gameTime());
@@ -27,7 +27,7 @@ class EventQueueTest {
         EventQueue queue = new EventQueue(3);
 
         for (int i = 0; i < 5; i++) {
-            queue.offer(new TickEvent(i, i));
+            queue.offer(new ProgramTickEvent(i, i));
         }
 
         assertEquals(3, queue.size());
@@ -42,26 +42,26 @@ class EventQueueTest {
     void offerReportsOverflow() {
         EventQueue queue = new EventQueue(1);
 
-        assertTrue(queue.offer(new TickEvent(0L, 0L)));
-        assertFalse(queue.offer(new TickEvent(1L, 1L)), "second offer must report the drop");
+        assertTrue(queue.offer(new ProgramTickEvent(0L, 0L)));
+        assertFalse(queue.offer(new ProgramTickEvent(1L, 1L)), "second offer must report the drop");
     }
 
     @Test
     void reportsTopicPresence() {
         EventQueue queue = new EventQueue(2);
 
-        assertFalse(queue.hasTopic(TickEvent.TOPIC));
-        queue.offer(new TickEvent(0L, 0L));
-        assertTrue(queue.hasTopic(TickEvent.TOPIC));
+        assertFalse(queue.hasTopic(ProgramTickEvent.TOPIC));
+        queue.offer(new ProgramTickEvent(0L, 0L));
+        assertTrue(queue.hasTopic(ProgramTickEvent.TOPIC));
         assertFalse(queue.hasTopic("grid:state"));
     }
 
     @Test
     void clearForgetsPendingEventsButNotCounters() {
         EventQueue queue = new EventQueue(2);
-        queue.offer(new TickEvent(0L, 0L));
-        queue.offer(new TickEvent(1L, 1L));
-        queue.offer(new TickEvent(2L, 2L));
+        queue.offer(new ProgramTickEvent(0L, 0L));
+        queue.offer(new ProgramTickEvent(1L, 1L));
+        queue.offer(new ProgramTickEvent(2L, 2L));
 
         queue.clear();
 

@@ -20,53 +20,53 @@ class EventBusTest {
 
     @Test
     void ignoresUnsubscribedTargets() {
-        FakeSink sink = new FakeSink(TickEvent.TOPIC);
+        FakeSink sink = new FakeSink(ProgramTickEvent.TOPIC);
 
-        assertFalse(bus.publish(sink, new TickEvent(0L, 0L)));
+        assertFalse(bus.publish(sink, new ProgramTickEvent(0L, 0L)));
         assertEquals(0, sink.queue().size());
     }
 
     @Test
     void deliversToSubscribers() {
-        FakeSink sink = new FakeSink(TickEvent.TOPIC);
+        FakeSink sink = new FakeSink(ProgramTickEvent.TOPIC);
         bus.subscribe(sink);
 
-        assertTrue(bus.publish(sink, new TickEvent(0L, 0L)));
+        assertTrue(bus.publish(sink, new ProgramTickEvent(0L, 0L)));
         assertEquals(1, sink.queue().size());
-        assertEquals(TickEvent.TOPIC, sink.queue().poll().topic());
+        assertEquals(ProgramTickEvent.TOPIC, sink.queue().poll().topic());
     }
 
     @Test
     void coalescesPendingTicks() {
-        FakeSink sink = new FakeSink(TickEvent.TOPIC);
+        FakeSink sink = new FakeSink(ProgramTickEvent.TOPIC);
         bus.subscribe(sink);
 
-        assertTrue(bus.publish(sink, new TickEvent(0L, 1L)));
-        assertFalse(bus.publish(sink, new TickEvent(0L, 2L)), "a pending tick already covers this tick");
+        assertTrue(bus.publish(sink, new ProgramTickEvent(0L, 1L)));
+        assertFalse(bus.publish(sink, new ProgramTickEvent(0L, 2L)), "a pending tick already covers this tick");
         assertEquals(1, sink.queue().size());
     }
 
     @Test
     void allowsAPendingTickToBeReplacedAfterDispatch() {
-        FakeSink sink = new FakeSink(TickEvent.TOPIC);
+        FakeSink sink = new FakeSink(ProgramTickEvent.TOPIC);
         bus.subscribe(sink);
 
-        bus.publish(sink, new TickEvent(0L, 1L));
+        bus.publish(sink, new ProgramTickEvent(0L, 1L));
         sink.queue().poll();
 
-        assertTrue(bus.publish(sink, new TickEvent(1L, 2L)));
+        assertTrue(bus.publish(sink, new ProgramTickEvent(1L, 2L)));
     }
 
     @Test
     void stopsDeliveryAfterUnsubscribe() {
-        FakeSink sink = new FakeSink(TickEvent.TOPIC);
+        FakeSink sink = new FakeSink(ProgramTickEvent.TOPIC);
         bus.subscribe(sink);
         assertEquals(1, bus.subscriberCount());
 
         bus.unsubscribe(sink);
 
         assertEquals(0, bus.subscriberCount());
-        assertFalse(bus.publish(sink, new TickEvent(0L, 0L)));
+        assertFalse(bus.publish(sink, new ProgramTickEvent(0L, 0L)));
     }
 
     private static final class FakeSink implements ProgramEventSink {
