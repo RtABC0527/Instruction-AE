@@ -4,6 +4,7 @@ import com.github.rtabc.instruction_ae.program.services.program.*;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramBudgetException;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramStopException;
+import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutor;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import javax.script.*;
 import java.time.Duration;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
 
 public class JavaScriptLanguage implements ProgramLanguage {
     private static final Logger LOGGER = LoggerFactory.getLogger(JavaScriptLanguage.class);
@@ -30,7 +32,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
             .allowListAccess(true)
             .build();
 
-    private static final ScheduledExecutorService WATCHDOG =
+    static final ScheduledExecutorService WATCHDOG =
         Executors.newSingleThreadScheduledExecutor(r ->{
             Thread t = new Thread(r, "iae-script-watchdog");
             t.setDaemon(true);
@@ -54,6 +56,17 @@ public class JavaScriptLanguage implements ProgramLanguage {
 
     @Override
     public ProgramExecutor compile(String program) throws ProgramException {
+        final Source source = compileSource(program);
+        return ctx -> execute(source, ctx);
+    }
+
+    @Override
+    public ProgramSession openSession(String program, Supplier<ProgramContext> contexts) throws ProgramException {
+        return JavaScriptSession.open(program, contexts);
+    }
+
+    /** Parses the program once; shared by the stateless executor and the stateful session. */
+    static Source compileSource(String program) throws ProgramException {
         if(program == null || program.isBlank()) throw new ProgramException("Empty program");
 
         final Source source;
@@ -76,7 +89,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
             );
         }
 
-        return ctx -> execute(source, ctx);
+        return source;
     }
 
     private static void execute(Source source, ProgramContext ctx) throws ProgramException {
@@ -124,7 +137,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
         }
     }
 
-    private static void interruptQuietly(Context context, long maxMillis) {
+    static void interruptQuietly(Context context, long maxMillis) {
         try {
             context.interrupt(Duration.ofMillis(1));
         } catch (TimeoutException e) {
@@ -134,7 +147,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
         }
     }
 
-    private static Context createContext() {
+    static Context createContext() {
         return Context.newBuilder("js")
                 .engine(ENGINE)
                 .allowHostAccess(HOST_ACCESS)
@@ -145,7 +158,7 @@ public class JavaScriptLanguage implements ProgramLanguage {
                 .build();
     }
 
-    private static String formatError(PolyglotException e) {
+    static String formatError(PolyglotException e) {
         StringBuilder message = new StringBuilder(e.getMessage());
         if (e.getSourceLocation() != null) {
             message.append(" (line ")

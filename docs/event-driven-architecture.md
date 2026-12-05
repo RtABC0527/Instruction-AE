@@ -1,6 +1,6 @@
 # 事件驱动架构设计（v2）
 
-> 状态：**P0 已实现**（`program/event`、`program/runtime`），P1 及以后仍是设计
+> 状态：**P0–P2 已实现**（事件总线 / 调度器 / `API.on` 常驻 Context），P3 及以后仍是设计
 > 日期：2026-12-05
 > 范围：控制器执行链路、脚本运行时、传输执行器
 
@@ -168,14 +168,13 @@ compile(源码)      语法检查，失败 → lastError，不创建 Context
 ### 6.2 注册 API
 
 ```js
-API.on("tick", 20, fn)                      // 每 20 tick（默认单位 tick）
-API.on("tick", "1s", fn)                    // 支持 "20t" / "1s" / "500ms"
-API.on("me:changed", { id: "minecraft:iron_ingot" }, fn)
-API.on("memory:inserted", fn)
-API.once("job:done", fn)
-API.off(handle)
-API.emit("custom:foo", payload)             // 见 §13-Q1
+API.on("tick", fn)          // 每个 tick 事件
+API.on("tick", 20, fn)      // gameTime % 20 == 0 时触发（只支持整数 tick）
+API.once("tick", fn)        // 触发一次后自动注销
+API.off(handle)             // 手动注销，handle 是 on/once 的返回值
 ```
+
+后续阶段会加入带过滤器的事件（`me:changed` 等）与 `API.emit`。字符串间隔（`"1s"`）尚未支持。
 
 - 处理器 `(event) => void`，返回值忽略；异步靠事件，不引入 Promise。
 - 同一 topic 多个处理器按注册顺序调用。

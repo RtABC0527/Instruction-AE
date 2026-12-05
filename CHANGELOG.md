@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased] — 2026-12-06（P2：API.on 与常驻 Context）
+
+脚本第一次能注册事件处理器、能跨 tick 保留状态；没写 `API.on` 的旧程序行为不变。
+
+### Added
+
+- `ProgramSession`：语言层的"有状态程序"接口（`isStateful` / `dispatch` / `isUsable` / `close`）。
+- `ProgramLanguage.openSession(...)`：默认抛 `UnsupportedOperationException`，目前只有 JavaScript 实现。
+- `langs/JavaScript/JavaScriptSession`：一次 eval 的常驻 Graal Context；每次 dispatch 重建 `API` 并注入事件对象；
+  看门狗在 `maxMillis + 200ms` 时中断，中断后会话作废、下个 tick 重建。
+- `HandlerRegistry`：`API.on/once/off` 的落地；间隔语义为 `gameTime % interval == 0`。
+- 脚本 API：`API.on(topic, fn)`、`API.on(topic, interval, fn)`、`API.once(topic, fn)`、`API.off(handle)`。
+
+### Changed
+
+- `ProgramRuntime` 引入双模式。首个 tick 做一次探测：注册过处理器 → `STATEFUL`（常驻 Context，只跑处理器）；
+  没有注册 → `LEGACY`（每次新建 Context 全量重跑，与旧版一致）。探测那次执行计入首次运行，不会重复执行。
+- 程序文本被改写（内存物品重新保存）时丢弃旧会话，下个 tick 重新探测。
+- runtime 注销 / 关卡卸载 / 关服时关闭会话，避免 Context 泄漏。
+- 每次 dispatch 前 `budget.reset()`。
+
+### Notes
+
+- 间隔只支持整数 tick（`API.on("tick", 20, fn)`）；`"1s"` 之类的字符串尚未支持。
+- 处理器抛异常只记日志、会话保留；被看门狗中断则会话作废并重建（脚本状态丢失）。
+- 处理器里请直接用全局 `API`，不要在 setup 时把 `API` 存进变量——每次 dispatch 都会换一个新的 `API` 对象。
+
+---
+
 ## [Unreleased] — 2026-12-05（P0：事件总线 + 调度器）
 
 只换「谁触发执行」，脚本语义不变。

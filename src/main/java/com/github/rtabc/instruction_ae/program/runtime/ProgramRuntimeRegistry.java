@@ -50,6 +50,7 @@ public final class ProgramRuntimeRegistry {
         ProgramRuntime previous = runtimes.put(pos, runtime);
         if (previous != null) {
             EventBus.get().unsubscribe(previous);
+            previous.close();
         }
         EventBus.get().subscribe(runtime);
         return runtime;
@@ -77,6 +78,7 @@ public final class ProgramRuntimeRegistry {
 
         runtimes.remove(pos);
         EventBus.get().unsubscribe(current);
+        current.close();
         if (runtimes.isEmpty()) {
             BY_DIMENSION.remove(level.dimension());
         }
@@ -93,6 +95,7 @@ public final class ProgramRuntimeRegistry {
                     return false;
                 }
                 EventBus.get().unsubscribe(runtime);
+                runtime.close();
                 return true;
             });
             if (runtimes.isEmpty()) {
@@ -121,6 +124,7 @@ public final class ProgramRuntimeRegistry {
         }
         for (ProgramRuntime runtime : removed.values()) {
             EventBus.get().unsubscribe(runtime);
+            runtime.close();
         }
     }
 
