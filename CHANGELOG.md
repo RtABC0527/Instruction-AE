@@ -1,82 +1,84 @@
 # Changelog
 
-## [Unreleased] — 2026-12-06（移除反复执行，单一事件模型）
+## [Unreleased] — 2026-12-06（事件驱动：调度器 + `API.on` + 移除反复执行）
 
-### Breaking Changes
-
-- **程序不再每个 tick 重跑一遍**。顶层代码在会话打开时执行一次，之后只有 `API.on` 注册的处理器响应事件。
-- 依赖"每次重跑清空变量"的旧程序需要改写：把周期逻辑包进 `API.on("tick", fn)`。
-- `ProgramLanguage.compile(...)` 与 `ProgramExecutor` 删除，改为 `validate(...)` + `openSession(...)`。
-- 控制器不再缓存可执行体：`getCachedProgramExecutor()` 由 `isProgramValid()` / `getProgramRevision()` 取代。
-
-### Changed
-
-- `ProgramRuntime` 删除 `STATEFUL` / `LEGACY` 双模式，只剩一条路径：一个控制器一个会话。
-- 会话在程序文本变更（revision +1）、被看门狗打断、或区块重新加载时重建。
-- 会话构建失败会被记住，不会每个 tick 重试（否则等于把反复执行从后门放回来）。
-
-### Notes
-
-- 没有注册任何处理器的程序只会执行一次，并在日志里留下一条提示，这是预期行为。
-- `JavaScriptLanguage` 里的静态执行方法已删除，看门狗只服务常驻会话。
-
----
-
-## [Unreleased] — 2026-12-06（P2：API.on 与常驻 Context）
-
-脚本第一次能注册事件处理器、能跨 tick 保留状态；没写 `API.on` 的旧程序行为不变。
+把「控制器自己每 20 tick 轮询一次」改成「一个调度器发事件、脚本用处理器响应」。
+现在**没有**"每次重跑整段程序"的路径了。
 
 ### Added
 
-- `ProgramSession`：语言层的"有状态程序"接口（`isStateful` / `dispatch` / `isUsable` / `close`）。
-- `ProgramLanguage.openSession(...)`：默认抛 `UnsupportedOperationException`，目前只有 JavaScript 实现。
-- `langs/JavaScript/JavaScriptSession`：一次 eval 的常驻 Graal Context；每次 dispatch 重建 `API` 并注入事件对象；
+**事件层（`program/event`）**
+
+- `ProgramEvent`：sealed 事件接口（`topic` / `gameTime` / `sequence`）。
+- `ProgramTickEvent`：目前唯一的事件实现，topic = `"tick"`，只表示"轮到这台控制器了"。
+- `ProgramEventSink`：事件消费者契约（`subscribedTopics()` + `queue()`），抽出来是为了让总线能脱离 Minecraft 测试。
+- `EventQueue`：每 runtime 一个、容量 256 的环形队列；满了丢最旧并计数，不抛异常。
+- `EventBus`：按 topic 投递、未订阅直接丢弃、pending tick 去重；只入队，从不执行脚本。
+
+**运行时层（`program/runtime`）**
+
+- `TickSchedule`：纯函数 `phaseOf(hash)` / `isDue(gameTime, phase)`，与原 tick 公式逐字一致。
+- `ProgramRuntime`：一台控制器的全部运行态（相位、队列、会话、程序 revision）。
+- `ProgramRuntimeRegistry`：`维度 + 坐标 → runtime`，幂等注册/注销、关卡卸载清理、`runtimeOf(be)` 反查。
+- `ProgramScheduler`：唯一的服务端 tick 钩子；按相位发 tick、drain 队列、统计耗时。
+
+**会话层（`program/services/program` + `langs/JavaScript`）**
+
+- `ProgramSession`：有状态程序接口（`isStateful` / `dispatch` / `isUsable` / `close`）。
+- `ProgramLanguage.openSession(...)`：语言层入口；`compile(...)` 改为 `validate(...)`（只校验语法，不返回可执行体）。
+- `JavaScriptSession`：一次 eval 的常驻 Graal Context；每次 dispatch 重建 `API` 并注入事件对象；
   看门狗在 `maxMillis + 200ms` 时中断，中断后会话作废、下个 tick 重建。
 - `HandlerRegistry`：`API.on/once/off` 的落地；间隔语义为 `gameTime % interval == 0`。
 - 脚本 API：`API.on(topic, fn)`、`API.on(topic, interval, fn)`、`API.once(topic, fn)`、`API.off(handle)`。
 
-### Changed
+**测试与文档**
 
-- `ProgramRuntime` 引入双模式。首个 tick 做一次探测：注册过处理器 → `STATEFUL`（常驻 Context，只跑处理器）；
-  没有注册 → `LEGACY`（每次新建 Context 全量重跑，与旧版一致）。探测那次执行计入首次运行，不会重复执行。
-- 程序文本被改写（内存物品重新保存）时丢弃旧会话，下个 tick 重新探测。
-- runtime 注销 / 关卡卸载 / 关服时关闭会话，避免 Context 泄漏。
-- 每次 dispatch 前 `budget.reset()`。
-
-### Notes
-
-- 间隔只支持整数 tick（`API.on("tick", 20, fn)`）；`"1s"` 之类的字符串尚未支持。
-- 处理器抛异常只记日志、会话保留；被看门狗中断则会话作废并重建（脚本状态丢失）。
-- 处理器里请直接用全局 `API`，不要在 setup 时把 `API` 存进变量——每次 dispatch 都会换一个新的 `API` 对象。
-
----
-
-## [Unreleased] — 2026-12-05（P0：事件总线 + 调度器）
-
-只换「谁触发执行」，脚本语义不变。
-
-### Added
-
-- `program/event`：`ProgramEvent`（sealed）、`ProgramTickEvent`、`EventQueue`（有界 256，溢出丢最旧并计数）、
-  `EventBus`（按 topic 投递、pending tick 去重）、`ProgramEventSink`。
-- `program/runtime`：`TickSchedule`（相位与 due 判定）、`ProgramRuntime`（门禁 + dispatch）、
-  `ProgramRuntimeRegistry`（按维度 + 坐标，幂等注册）、`ProgramScheduler`（唯一 tick 钩子）。
-- `src/test`：`EventQueueTest`、`EventBusTest`、`TickScheduleTest`（纯 Java，不依赖 Minecraft）。
+- `src/test`：`EventQueueTest`、`EventBusTest`、`TickScheduleTest`、`HandlerRegistryTest`，全部是纯 Java。
+- `docs/event-driven-architecture.md`、`docs/p0-implementation-checklist.md`、`docs/architecture-walkthrough.md`。
 
 ### Changed
 
-- 控制器不再注册 `BlockEntityTicker`；执行改由 `ProgramScheduler` 在 `ServerTickEvent` 的 END 阶段统一驱动。
-- `InstructionLogisticsControllerBlockEntity`：删除静态 `tick`，新增 `isGridActive()` / `getBudget()` /
-  `getCachedProgramExecutor()`，在 `onLoad` 注册、`setRemoved` / `onChunkUnloaded` 注销。
-- 旧语义逐字保留：20 tick 周期、`(gameTime + phase) % 20`、网格门禁、`ProgramException` 只记日志、
-  每次执行后 `setChanged()`。
+- 控制器方块不再提供 `BlockEntityTicker`（`getTicker` 返回 `null`），执行权只归 `ProgramScheduler`。
+- `InstructionLogisticsControllerBlockEntity`：删除静态 `tick` 与 `cachedProgramExecutor`，
+  新增 `isProgramValid()` / `getProgramRevision()` / `isGridActive()` / `getBudget()`；
+  `onLoad` 注册 runtime，`setRemoved` / `onChunkUnloaded` 注销并关闭会话。
+- 每次 dispatch 前 `budget.reset()`；预算数值未变（`10 + 速度卡` ms、`200 + 10×速度卡` 次操作）。
+- 程序文本变更时 `programRevision + 1`，运行时据此丢弃旧会话并重建。
+
+### Removed
+
+- `ProgramExecutor` 接口与 `JavaScriptLanguage.execute(...)`（那套"新建 Context 全量重跑"的静态执行路径）。
+- `ProgramRuntime` 的 `STATEFUL` / `LEGACY` 双模式与探测期临时执行逻辑。
+
+### Breaking Changes
+
+- **顶层代码不再每个 tick 执行**。程序在会话打开时跑一次，之后只有 `API.on` 注册的处理器响应事件。
+  周期逻辑必须自己包起来：
+  ```js
+  API.on("tick", () => { /* 原来写在顶层的东西 */ });
+  ```
+- 依赖"每次重跑自动清空变量"的脚本行为会变：变量现在跨事件保留。
+- Java 侧：`ProgramLanguage.compile(...)` 删除；`getCachedProgramExecutor()` 删除；
+  `ProgramExecutor` 类型不复存在。
 
 ### Notes
 
-- P0 只统计每 tick 耗时（超 20ms 时每 200 tick 打一条 warn），**不截断**；时间片留到 P2。
-- 控制器之间的执行顺序可能与旧版不同（原来按区块 ticker 顺序，现在按注册顺序）。
-- 已知问题 #6（每秒 `setChanged()`）本轮刻意保留，P5 再删。
-- 领域事件 `TickEvent` 改名 `ProgramTickEvent`，避免与 Forge 的 `net.minecraftforge.event.TickEvent` 重名。
+- 没有任何处理器的程序只会执行一次，并在日志里留一条提示——这是预期行为。
+- 会话构建失败会被记住，不会每 tick 重试（否则等于把反复执行从后门放回来）。
+- 处理器抛异常只记日志、会话保留；被看门狗中断则整段状态丢失。
+- 处理器里请直接用全局 `API`，不要缓存 `API` 对象：每次 dispatch 都会换一个新的。
+- 目前只有 `tick` 一个 topic；`grid:state` / `memory:changed` / `labels:applied` 尚未接入。
+- 中间曾实现过 `STATEFUL/LEGACY` 双模式，同日被移除，未形成稳定行为。
+
+### 迁移对照
+
+| 旧写法 | 新写法 |
+|---|---|
+| 顶层直接 `API.IO.transfer(...)` | `API.on("tick", () => { ... })` |
+| 用全局变量记"第几次执行" | 顶层 `let`，处理器里读写（现在真的会保留） |
+| 靠每次重跑重置状态 | 显式重置，或 `API.off(handle)` 后重新注册 |
+| 定时执行 | `API.on("tick", 20, fn)`（`gameTime % 20 == 0`） |
+| 只跑一次 | `API.once("tick", fn)` 或直接写在顶层 |
 
 ---
 
@@ -183,7 +185,7 @@
 
 # 交接文档
 
-给接手的人（或几个月后的自己）看：这个模组现在是什么结构、改代码要守哪些约定、还有哪些坑没填。
+给接手的人（或几个月后的自己）看：现在是什么结构、改代码要守哪些约定、还有哪些坑没填。
 
 ## 1. 项目概览
 
@@ -194,30 +196,35 @@
 | 版本 | `0.1.0+1.20.1forge` |
 | MC / Forge | 1.20.1 / 47.4.22 |
 | 映射 | Parchment `2023.09.03-1.20.1` |
-| Java | 17 |
+| Java | 17（Gradle 8.2.1） |
 | 关键依赖 | AE2 ≥ 15.4、GraalJS、GuideME、Glodium |
+| 仓库 | https://github.com/RtABC0527/Instruction-AE（分支 `main`） |
+| 提交 | `9d8fbd5` 代码导入 → `b9c52e7` 移除反复执行（完整历史见 `git log`） |
 
-核心玩法：把 AE2 接入的**控制器方块**通电并接频道后，插入**记忆卡**（存 JS 程序 + 标签），
-脚本每秒执行一次，通过 `API.*` 操作方块仓储、读取 ME 库存、搬运物品/流体/FE。
+核心玩法：给**控制器方块**通电接频道后，插入**指令内存**（程序载体），
+脚本通过 `API.*` 操作方块仓储、读取 ME 库存、搬运物品/流体/FE。
+**指令内存卡**只负责标签，跟程序无关。
 
-仓库目前**没有任何提交**（`git log` 为空），所有文件都是未跟踪状态。
-
-## 2. 分层结构
+## 2. 结构与执行链路
 
 ```
-Block / BlockEntity
-  └ tick（每 20 tick，按坐标错峰）
-      └ ProgramExecutor.execute(ProgramContextImpl)
-          └ JavaScriptLanguage：Graal Context + HostAccess + 预算 + 看门狗
-              └ API { world, IO, ME, resource, transcfg }
-                  ├ WorldAPI   → ScriptBlock[]
-                  ├ ResourceAPI→ ResourceStack（item / fluid / energy）
-                  ├ MEAPI      → 只读计数
-                  ├ TransConfigAPI → TransferConfig
-                  └ IOAPI      → TransferOptions → Planner → Executor
+BlockEntity#onLoad
+  └ ProgramRuntimeRegistry.register(be)
+       └ ProgramRuntime（每控制器一个：相位、队列、会话）
+
+ServerTickEvent(END)
+  └ ProgramScheduler.onServerTick
+      ├ ProgramRuntime.isDue(gameTime) && isRunnable()
+      │    └ EventBus.publish(ProgramTickEvent)
+      │        └ EventQueue（256，丢最旧）
+      └ ProgramRuntime.drain()
+          └ dispatch(event) → session.dispatch(context, event)
+              └ JavaScriptSession（常驻 Graal Context）
+                  └ HandlerRegistry 里匹配 topic 的处理器
+                      └ API.* → IOAPI → TransferPlanner → TransferExecutor
 ```
 
-一次转移的完整链路：
+一次转移的完整链路（与上一轮相同）：
 
 ```
 StoragePort（ScriptBlock / ScriptMEStorage）
@@ -230,43 +237,57 @@ StoragePort（ScriptBlock / ScriptMEStorage）
 
 | 包 | 职责 |
 |---|---|
-| `block` / `blockentity` | 控制器方块、AE2 网格节点、升级、标签、程序缓存 |
-| `item` | 记忆卡：标签 NBT、程序文本、右键行为 |
+| `block` / `blockentity` | 控制器方块（外观、交互、破坏掉落）与实体（内存槽、升级、标签、程序校验） |
+| `item` | 记忆卡：标签的增删与提交；程序读写工具（只对指令内存生效） |
 | `menu` / `screen` | AE2 菜单与三个界面（控制器、编程页、记忆卡页） |
 | `network` | 6 个封包：程序文本、标签增删改、高亮、导航 |
-| `program/services/program` | 语言注册表、`ProgramContext`、执行预算、异常 |
-| `program/services/transfer` | **传输核心**：配置、计划、执行、端口、缓存 |
-| `program/services/resource` | 资源键（`ResourceKey`）、解析器与注册表 |
+| `program/event` | 事件接口、tick 事件、有界队列、总线 |
+| `program/runtime` | 调度器、运行时、注册表、相位数学 |
+| `program/services/program` | 语言注册表、`ProgramSession`、`ProgramContext`、预算、异常 |
+| `program/langs/JavaScript` | Graal 集成：`JavaScriptLanguage`、`JavaScriptSession`、`HandlerRegistry`、`API` 门面 |
+| `program/services/transfer` | 传输核心：配置、计划、执行、端口、缓存 |
+| `program/services/resource` | 资源键、解析器与注册表、`ResourceStack` |
 | `program/services/script_class` | 暴露给脚本的句柄：`ScriptBlock`、`ScriptMEStorage` |
 | `program/services/storage` | `StoragePort`（脚本持有的"位置"，不含 handler） |
-| `program/langs/JavaScript` | Graal 集成（`JavaScriptLanguage`）与 API 门面 |
 | `client` | 方块高亮、导航粒子与描边、渲染类型 |
 | `datagen` | 方块状态、物品模型、战利品表、配方、标签 |
 
-### 运行期约定
+### 执行模型（最容易搞错的地方）
 
-- **脚本只在服务端线程执行**，客户端 `tick` 直接返回。
-- 执行频率：每 20 tick 一次，相位 = `floorMod(pos.hashCode, 20)`，避免所有控制器同一 tick 扎堆。
-- **执行门禁**：`mainGridNode.isActive()` —— 没电或没频道就不跑。
-- 预算：`maxMillis = 10 + 速度卡数`，`maxOperations = 200 + 10 × 速度卡数`，日志上限 1000 行。
+- **一个控制器 = 一个 `ProgramSession`**。程序在会话打开时执行一次，之后只有处理器响应事件。
+- **没有**"每 tick 重跑整段程序"的路径。曾经有过 `LEGACY` 模式，已删除。
+- 会话在三种情况下重建：`programRevision` 变化（改了程序）、被看门狗打断、区块重新加载。
+- 会话构建失败会被记住，不会每 tick 重试。
+
+## 3. 运行期约定
+
+- **脚本只在服务端线程执行**，客户端只注册了渲染相关的东西。
+- 执行节奏：调度器每 tick 走一遍注册表；某控制器的相位 = `floorMod(pos.hashCode(), 20)`，
+  满足 `(gameTime + phase) % 20 == 0` 时才发 `tick`。
+- **执行门禁**：`isGridActive()`（有电有频道）且 `isProgramValid()`（程序能解析）。
+- 预算是**每次 dispatch 前 `reset()`**：`maxMillis = 10 + 速度卡数`，
+  `maxOperations = 200 + 10 × 速度卡数`，日志上限 1000 行，单次转移批次上限 100。
+- 看门狗：到 `maxMillis + 200ms` 仍未结束则请求中断；中断后会话作废，下个 tick 重建（状态丢失）。
 - 功耗：`20 × 0.5^能量卡数` AE/t，`REQUIRE_CHANNEL`，电缆类型 `GLASS`。
-- 程序文本存在记忆卡 NBT 的 `text` / `lang`，插卡或区块加载时编译成 `ProgramExecutor` 缓存。
-- 标签存在记忆卡的 `labels`（`标签名 → long[]`）与 `labelNow`；控制器有一份自己的 `labels` 副本。
+- 事件队列：每 runtime 256 条，满了丢最旧；同一 tick 的 `tick` 只保留一条。
+- 程序文本存在指令内存 NBT 的 `text` / `lang`；控制器只在内存里缓存 `programValid` 与 `programRevision`。
+- 标签存在记忆卡的 `labels` / `labelNow`，右键提交后复制到控制器的 `labels`。
 
-## 3. 开发规范
+## 4. 开发规范
 
 ### 代码风格
 
-- **注释与 Javadoc 一律英文**，不要中英混排（原来的全角标点也一并规范成 ASCII）。
-- **不要用 `insert0` / `extract0` 这种数字后缀命名**。同类逻辑用 `rawInsert` / `rawExtract`。
-- 纯转发的方法（`insert` → `rawInsert(stack, opts, false)`）保留，模式清晰、方便加日志。
-- 新增方法优先返回"能说明失败原因"的值（`boolean` / 枚举），不要用 `void` + 静默失败。
+- **注释与 Javadoc 一律英文**，不要中英混排（全角标点也规范成 ASCII）。
+- 不要用 `insert0` / `extract0` 这种数字后缀命名，用 `rawInsert` / `rawExtract`。
+- 新增方法优先返回"能说明失败原因"的值（`boolean` / 枚举），不要 `void` + 静默失败。
 
 ### 分层规则
 
 - `transfer` 包**不依赖** `script_class`、`langs`。方向是：`langs → transfer → resource/program`。
-- `script_class` 只放"脚本句柄"（`ScriptBlock`、`ScriptMEStorage`），不放业务逻辑。
+- `script_class` 只放"脚本句柄"，不放业务逻辑。
 - `TransferConfig` 是脚本侧可变 builder，**进业务前必须快照成 `TransferOptions`**。
+- `program/runtime` 只依赖 `program/services/program` 与 `program/event`，不要直接 import `langs/JavaScript`；
+  语言能力一律走 `ProgramLanguage`。
 - 资源类型通过 `ResourceType` + 注册表扩展，不要在 `switch` 里硬编码类型。
 
 ### 脚本安全
@@ -275,69 +296,73 @@ StoragePort（ScriptBlock / ScriptMEStorage）
   **不要改成 `ALL`**——那会让脚本能调 `getClass()` 之类，等于没有沙箱。
 - 所有暴露给脚本的方法，入口都要 `ctx.budget().checkTime()`；会产生搬运的还要 `consumeOperation()`。
 - 不要在主线程上做无界循环或阻塞等待；看门狗只负责"发中断请求"，不负责强制终止。
-- 返回数组的方法可以直接返回 Java 数组（数组访问已放开），但如果哪天又出现 `undefined`，
-  优先怀疑 `HostAccess` 配置，而不是把自己写的数组换成 `List`。
+- 返回数组的方法可以直接返回 Java 数组（数组访问已放开）；若又出现 `undefined`，
+  先查 `HostAccess` 配置。
 
-### 新增资源类型
+### 新增一个事件 topic
 
-1. `ResourceType.register("xxx")`。
-2. 实现 `ResourceKey` 与 `ResourceParser`，在 `InstructionAE.commonSetup` 里注册解析器。
-3. 实现 `ResourcePort`（或用工厂），在 `ResourceTransferRegistries.register(type, factory)` 注册。
-4. 在 `ResourceAPI` 加一个构造入口（参考 `item` / `fluid` / `energy`）。
-5. 补语言文件、配方与文档。
+1. `program/event` 下加一个 `record XxxEvent(...) implements ProgramEvent`，带 `TOPIC` 常量。
+2. 把它加进 `ProgramEvent` 的 `permits` 列表。
+3. 在**产生它的地方**调 `EventBus.get().publish(runtime, ...)`；runtime 用
+   `ProgramRuntimeRegistry.runtimeOf(be)` 反查。频率高的事件先想好合并策略。
+4. 把 topic 加进 `ProgramRuntime.subscribedTopics()`，否则总线会直接丢弃它。
+5. `ProgramRuntime.dispatch` 里决定它是否触发脚本（目前只有 `tick` 会）。
+6. 补文档与（如果可能）纯逻辑测试。
 
-### 新增脚本 API
+### 新增资源类型 / 脚本 API / 配置项
 
-1. 在 `API` 上加字段（`@HostAccess.Export public final XxxAPI xxx`）。
-2. 方法加 `@HostAccess.Export`，并在入口检查预算。
-3. 返回数组没问题；返回对象要确保用到的成员都标了 `@HostAccess.Export`。
-4. 加语言文件（如果需要给玩家看）并在 `ae2guide` 里补页面。
+- 资源类型：`ResourceType.register` → 实现 `ResourceKey` / `ResourceParser` 并注册 →
+  实现 `ResourcePort` 或在 `ResourceTransferRegistries` 注册工厂 → `ResourceAPI` 加入口。
+- 脚本 API：在 `API` 上加 `@HostAccess.Export` 字段/方法，入口检查预算，返回对象要确保成员都导出。
+- 配置项：`TransferConfig` 加字段 + fluent setter → `TransferOptions` 加 record 分量 →
+  `TransferConfigs.fromMap` 加分支并更新 `KNOWN_KEYS`。
 
-### 新增配置项
-
-1. `TransferConfig` 加字段 + getter + setter（fluent，返回 `this`）。
-2. `TransferOptions` 加 record 分量，`of()` 同步读取。
-3. `TransferConfigs.fromMap` 的 `switch` 加分支，并更新 `KNOWN_KEYS` 字符串。
-4. 快照点在 `IOAPI` 入口，不要在 planner/executor 里读 `TransferConfig`。
-
-## 4. 已知问题（按优先级）
+## 5. 已知问题（按优先级）
 
 | # | 位置 | 问题 |
 |---|---|---|
-| 1 | `JavaScriptLanguage` | 看门狗三条：`close(true)` 在单线程调度器里可能永久阻塞；`maxMillis <= 0`（unlimited）会被算成 1ms 直接打断；中断点与预算同值、没有宽限，可能误杀 |
-| 2 | `ProgramTextPacket` | 缺少 `packet.lang == null` 判断，未知语言 id 会导致 NPE |
-| 3 | `WorldAPI.getBlocksByLabel` | "标签不存在""标签是空的""方块未加载"三种情况都返回空数组，脚本无法区分，排查成本极高 |
-| 4 | `MEAPI` | ME 不能当端口用：`ScriptMEStorage` 实现了 `StoragePort` 却没暴露给脚本，ME 物流无法编写 |
+| 1 | `API` | **没有 `API.log`**。事件模型下脚本无法输出任何东西，只能靠搬运效果和异常日志判断，调试成本最高 |
+| 2 | `WorldAPI.getBlocksByLabel` | "标签不存在""标签是空的""方块未加载"三种情况都返回空数组，脚本无法区分 |
+| 3 | `MEAPI` | ME 不能当端口用：`ScriptMEStorage` 实现了 `StoragePort` 却没暴露给脚本，ME 物流无法编写 |
+| 4 | `ProgramTextPacket` | 缺少 `packet.lang == null` 判断，未知语言 id 会导致 NPE |
 | 5 | `InstructionMemoryCardScreen` | 搜索用 `contains`、翻页用 `startsWith`，页数对不上；只认主手物品；`ClearLabelPacket` 无条件清空 `labelNow`，与服务端不一致 |
-| 6 | `InstructionLogisticsControllerBlockEntity` | `tick` 每次执行都 `setChanged()`，每秒把区块标脏一次 |
-| 7 | `JavaScriptLanguage` | 没有 `API.log`，脚本无法输出，只能靠"搬动效果"和异常日志判断结果 |
-| 8 | `ProgramEventLoop` | 空壳；执行是同步的，脚本跑多久就占多久主线程 |
-| 9 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` 实际未使用，却仍是强制依赖；`ae2guide` 资源未注册；界面 json 里 `switch_sfml` 是死配置 |
-| 10 | `src/test` | 空的。`TransferPlanner` / `TransferExecutor` / `TransferConfigs` 都可以用假 port 覆盖 |
+| 6 | `ProgramScheduler` / `ProgramRuntime` | 只有 `tick` 一个事件源，`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
+| 7 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
+| 8 | `InstructionLogisticsControllerBlockEntity` | 每次执行都 `setChanged()`，每秒把区块标脏一次 |
+| 9 | `ProgramEventLoop` | 空壳类，事件模型落地后已无用途，可以删 |
+| 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` 实际未使用，却仍是强制依赖；`ae2guide` 资源未注册；界面 json 里 `switch_sfml` 是死配置 |
+| 11 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言或保护；被别的线程碰到会直接崩 Graal |
 
-## 5. 构建与验证
+## 6. 构建与验证
 
 ```bash
 ./gradlew build        # 产出 build/libs/instruction_ae-*.jar
+./gradlew test         # 四个纯 Java 测试（队列/总线/相位/间隔）
 ./gradlew runClient    # 开发客户端（build.gradle 里有 ARM64 LWJGL 原生库处理）
 ```
 
 - 需要 JDK 17；依赖从 CurseForge Maven 拉取，首次构建需要网络。
-- 目前**没有自动化测试**，改动后请至少跑一次 `runClient` 并验证：
-  1. 控制器通电接频道后脚本每秒执行；
-  2. 记忆卡提交标签有统计提示，空白卡不会清空；
-  3. `getBlocksByLabel` 能取到 `ScriptBlock`；
-  4. 一次 `transfer` 的物品确实到达目标。
+- 改动后至少验证：
+  1. 带 `API.on("tick", ...)` 的程序每秒执行；`let` 变量能跨 tick 累加；
+  2. 只有顶层代码的程序只执行一次，日志里有 `registered no event handlers` 提示；
+  3. 断频道立即停、恢复后继续（会话不重建，状态保留）；
+  4. 改写程序后会话重建（状态重置），旧程序不会残留；
+  5. 走出区块再回来、退服再进，不重复执行、不泄漏 Context。
 
-## 6. 关键文件索引
+## 7. 关键文件索引
 
 | 想看什么 | 去哪 |
 |---|---|
-| 脚本怎么被触发 | `blockentity/InstructionLogisticsControllerBlockEntity#tick` |
-| 脚本环境与沙箱 | `langs/JavaScript/JavaScriptLanguage` |
-| 脚本能调什么 | `langs/JavaScript/API` 与其字段类 |
+| 脚本什么时候被触发 | `program/runtime/ProgramScheduler#onServerTick` |
+| 事件总线与队列 | `program/event/EventBus`、`EventQueue` |
+| 一台控制器的运行态 | `program/runtime/ProgramRuntime` |
+| 脚本环境与沙箱 | `program/langs/JavaScript/JavaScriptLanguage`、`JavaScriptSession` |
+| 脚本能调什么 | `program/langs/JavaScript/API` 与其字段类 |
+| 处理器注册 | `program/langs/JavaScript/HandlerRegistry` |
 | 搬运算法 | `transfer/TransferPlanner`、`transfer/TransferExecutor` |
 | 配置解析 | `transfer/TransferConfigs`、`transfer/TransferOptions` |
 | 端点实现 | `transfer/port/*` |
 | 标签怎么存 | `item/InstructionMemoryCard`、`blockentity/...BlockEntity#setLabels` |
+| 程序怎么校验 | `blockentity/...BlockEntity#recompile` |
 | 界面注册 | `client/setup/ClientSetup`、`assets/ae2/screens/*.json` |
+| 设计文档 | `docs/event-driven-architecture.md`、`docs/architecture-walkthrough.md` |
