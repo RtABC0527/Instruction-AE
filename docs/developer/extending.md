@@ -1,4 +1,120 @@
-# 扩展指南
+# Extending
+
+Four common changes; following the order avoids missing a step.
+
+---
+
+## 1. Add an event topic
+
+### 1.1 Define the event
+
+```java
+public record XXXEvent(boolean active, long gameTime, long sequence)
+        implements ProgramEvent {
+    public static final String TOPIC = "xxx";
+
+    @Override
+    public String topic() {
+        return TOPIC;
+    }
+}
+```
+
+### 1.2 Register it on the sealed interface
+
+Add it to `permits` in `program/event/ProgramEvent.java`.
+
+### 1.3 Find the publish site
+
+Publish where the thing actually happens; the event carries no business logic.
+
+`runtimeOf` checks the block entity identity. A null result means the controller is not registered
+(client side, or already unloaded), so just skip.
+
+### 1.4 Subscription is automatic
+
+**Do not** edit `subscribedTopics()`. Once a script calls `API.on("xxx", fn)`, the runtime adds the
+topic at the end of the next dispatch; controllers without such a handler never receive it.
+
+The only exception is `tick`: it is permanently subscribed because it is the heartbeat that opens
+the session.
+
+### 1.5 Decide whether it runs the script
+
+`ProgramRuntime.dispatch` currently lets only `tick` through to `runTick`:
+
+```java
+public void dispatch(ProgramEvent event) {
+    if (!ProgramTickEvent.TOPIC.equals(event.topic())) {
+        return;
+    }
+    runTick(event);
+}
+```
+
+Add a branch here if the new event should execute the script directly. If it is only meant for
+handlers, just let it through — `session.dispatch` matches handlers only and never runs the top level.
+
+### 1.6 Decide the coalescing strategy
+
+High-frequency events (redstone, block break, ME changes) need three decisions up front, otherwise
+the 256-slot queue starts dropping:
+
+- **coalesce key**: at most one event per `(topic, key)` per tick;
+- **per-tick cap**: e.g. at most 8 events per runtime per tick;
+- **throttle window**.
+
+Prefer synthesising the event (sample + debounce + threshold) over forwarding a raw callback.
+
+### 1.7 Verify
+
+The log should only show entries on state changes, not every tick.
+
+---
+
+## 2. Add a resource type
+
+1. `ResourceType.register("xxx")` (see the existing `ITEM/FLUID/ENERGY`).
+2. Implement `ResourceKey` and `ResourceParser`, register the parser in `InstructionAE.commonSetup`.
+3. Implement a `ResourcePort` (or a factory) and register it in `ResourceTransferRegistries`.
+4. Add a constructor to `ResourceAPI` (see `item()` / `fluid()` / `energy()`).
+5. Add language entries, recipes and documentation.
+
+---
+
+## 3. Add a script API
+
+1. Add the method to the matching `*API` class; it **must** be annotated with `@HostAccess.Export`.
+2. Check `ctx.budget().checkTime()` at the entry; add `consumeOperation()` if it moves resources.
+3. Returning arrays is fine (array/list indexing is enabled). For objects, export every member used.
+4. Convert incoming objects into concrete types before the business layer; never pass a `Value` into
+   the transfer layer.
+
+---
+
+## 4. Add a config key
+
+1. Add the field + getter + fluent setter to `TransferConfig` (return `this`).
+2. Add the record component to `TransferOptions`, read it in `of()`.
+3. Add a branch to the `switch` in `TransferConfigs.fromMap` and update `KNOWN_KEYS`.
+4. Snapshot at the `IOAPI` entry; never read `TransferConfig` inside planner/executor.
+
+---
+
+## 5. Manual testing
+
+1. A program with `API.on("tick", ...)` runs every second;
+2. A program with only top-level code runs once and logs `registered no event handlers`;
+3. Cutting the channel stops it immediately, restoring continues (state preserved);
+4. Saving a new program rebuilds the session and resets state;
+5. Walking out of the chunk and relogging does not double-run or leak contexts.
+
+When touching the event layer, add one more: controllers that did not register the topic must show no
+change in logs or timing.
+
+---
+
+# 扩展指南（中文）
 
 四类常见改动，照顺序做就不会漏。
 
@@ -6,9 +122,7 @@
 
 ## 1. 新增一个事件 topic
 
-
 ### 1.1 定义事件
-
 
 ```java
 public record XXXEvent(boolean active, long gameTime, long sequence)
@@ -24,11 +138,11 @@ public record XXXEvent(boolean active, long gameTime, long sequence)
 
 ### 1.2 登记到 sealed 接口
 
-在`program/event/ProgramEvent.java` 的 `permits` 登记。
+在 `program/event/ProgramEvent.java` 的 `permits` 登记。
 
 ### 1.3 找发布点
 
-在**产生这件事的地方**发布，事件本身不带业务判断：
+在**产生这件事的地方**发布，事件本身不带业务判断。
 
 `runtimeOf` 会核对 BE 实例，返回 null 说明这台控制器不在注册表里（客户端、或已卸载），直接跳过。
 
@@ -61,7 +175,7 @@ public void dispatch(ProgramEvent event) {
 
 - **合并键**：同一 tick 内相同的 `(topic, key)` 只保留一条；
 - **每 tick 上限**：例如每 runtime 每 tick 最多 8 条；
-- **节流窗口**
+- **节流窗口**。
 
 优先"模组合成"而不是透传底层回调：采样 + 去抖 + 阈值。
 
@@ -100,3 +214,11 @@ public void dispatch(ProgramEvent event) {
 ---
 
 ## 5. 手动测试
+
+1. 带 `API.on("tick", ...)` 的程序每秒执行；
+2. 只有顶层代码的程序只执行一次，日志有 `registered no event handlers`；
+3. 断频道立即停、恢复后继续（状态不丢）；
+4. 改程序后会话重建、状态重置；
+5. 跨区块、退服再进不重复执行、不泄漏 `Context`。
+
+改到事件层时再加一条：没注册该 topic 的控制器日志/耗时不应有任何变化。

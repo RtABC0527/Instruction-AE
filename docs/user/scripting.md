@@ -1,4 +1,148 @@
-# 脚本 API
+# Scripting API
+
+## 1. Execution model
+
+Two rules describe everything:
+
+1. **The top level runs once**, when the session opens. Use it for setup and handler registration.
+2. **After that only handlers run** — functions registered with `API.on` are called when a matching
+   event arrives.
+
+```js
+let count = 0;                  // runs once, then persists
+
+API.on("tick", () => {          // called for each tick event
+  count++;                      // keeps growing, not reset per tick
+});
+```
+
+The session is rebuilt (and variables are reset) when the **program is edited**, when the
+**watchdog interrupts** it, or when the **chunk reloads**. Losing power or channel only pauses it.
+
+## 2. Events
+
+```js
+API.on("tick", fn)          // every tick event (about once per second)
+API.on("tick", 5, fn)       // every 5th tick event (about every 5 seconds)
+API.once("tick", fn)        // fires once, then unregisters itself
+API.off(handle)             // unregister manually; handle is what on/once returned
+```
+
+- The second argument counts **events**, not game ticks. `tick` arrives about once per second,
+  so `5` means roughly 5 seconds.
+- Handler signature is `(event) => void`; return values are ignored.
+- The event object is `{ type, gameTime, sequence }`.
+
+Only the `tick` topic exists today.
+
+## 3. Finding blocks
+
+```js
+const blocks = API.world.getBlocksByLabel("src");   // ScriptBlock[]
+const first  = blocks[0];
+const there  = API.world.getBlockByXYZ(10, 64, -3); // ScriptBlock or null
+API.world.isLoaded(10, 64, -3);                     // boolean
+API.world.getDimension();                           // "minecraft:overworld"
+API.world.getTime();                                // 0..23999
+API.world.getDays();
+API.world.isRaining();
+```
+
+`ScriptBlock` provides `getX()` / `getY()` / `getZ()` / `getBlockID()` / `getBlockEntityType()` /
+`getTags()` / `describe()`. It can be the source or the target of a transfer.
+
+> `getBlocksByLabel` returns an empty array in three different situations: the label does not
+> exist, the label has no blocks, or the blocks are not loaded. Scripts cannot distinguish them.
+> First check that the label was actually submitted (right clicking the controller reports the count).
+
+## 4. Describing resources
+
+```js
+API.resource.item("minecraft:iron_ingot", 64)   // items
+API.resource.fluid("minecraft:water", 1000)     // fluid, in mB
+API.resource.energy(500)                        // FE
+API.resource.resource("minecraft:iron_ingot", 64)   // infers the type
+```
+
+The amount must be greater than zero, otherwise it throws.
+
+## 5. Transferring
+
+```js
+API.IO.transfer(src, dst, stack)                    // default config
+API.IO.transfer(src, dst, stack, { batchMax: 8 })   // with config
+API.IO.transfer([srcA, srcB], dst, stack)           // multiple sources
+API.IO.transfer(src, [dstA, dstB], stack)           // multiple targets
+```
+
+### Configuration keys
+
+| Key | Type | Meaning |
+|---|---|---|
+| `batchMax` | number | maximum amount per batch, unlimited by default |
+| `insertSide` | string | target face: `up` / `down` / `north` / `south` / `east` / `west` |
+| `extractSide` | string | source face |
+| `insertSlots` | number array | target slot indexes to use |
+| `extractSlots` | number array | source slot indexes to use |
+| `strategy` | string | `AVERAGE` / `PRIORITY` / `RANDOM`, how to split across sources/targets |
+
+- Keys are **case-insensitive** and ignore underscores (`batch_max` == `batchMax`).
+- `null` or omitted means all defaults.
+- **Unknown keys throw** and list the legal keys — a typo is never silently ignored.
+
+### `TransferResult`
+
+| Member | Meaning |
+|---|---|
+| `isSuccess()` / `isPartial()` / `isFailed()` / `isCancelled()` | the four states |
+| `isOK()` | success or partial |
+| `getTransferred()` | amount actually moved |
+| `getLost()` | amount genuinely lost when an extract could not be put back |
+| `getFailedAt()` | index of the failing move, `-1` when none |
+| `getReason()` / `getReasonCode()` | human readable / structured reason |
+| `getStack()` / `getConfig()` | the request and its config |
+
+Transfer is fail-fast. Inside a single move it is "extract then insert"; if the insert fails it tries
+to put the amount back into the source, and whatever cannot be put back is counted in `getLost()`.
+
+## 6. Reading ME stock
+
+```js
+API.ME.isConnected();                 // is the controller on an ME network
+API.ME.getCount("minecraft:iron_ingot");
+API.ME.has("minecraft:iron_ingot");
+```
+
+Read only. ME cannot be used as a `transfer` endpoint yet.
+
+## 7. Budget and limits
+
+| Limit | Default |
+|---|---|
+| Time per dispatch | `10 + speed cards` ms |
+| Operations per dispatch | `200 + 10 × speed cards` |
+| Log lines | 1000 (no `API.log` yet) |
+| Event queue | 256 per controller, oldest dropped when full |
+
+- Over budget: aborts **this dispatch**, session and variables survive.
+- Infinite loop: the watchdog interrupts at `budget + 200ms`, the **session is discarded** and rebuilt
+  next tick (variables reset).
+- Handler exception: logged, session survives, the next event continues.
+
+## 8. Common errors
+
+| Symptom | Cause |
+|---|---|
+| Program runs once and stops | No `API.on` registered, or handlers registered after setup |
+| `unknown config key: xxx` | typo in the config; the message lists legal keys |
+| `must be one of up/down/...` | wrong `insertSide` / `extractSide` |
+| `Amount must >0` | zero or negative amount passed to `API.resource.*` |
+| Handlers stop and variables reset | session rebuilt: program edited, or watchdog fired |
+| `getBlocksByLabel` always empty | label not submitted, no blocks in it, or blocks unloaded |
+
+---
+
+# 脚本 API（中文）
 
 ## 1. 执行模型
 
@@ -87,7 +231,7 @@ API.IO.transfer(src, [dstA, dstB], stack)           // 多目标
 
 - 键名**大小写不敏感**，下划线会被忽略（`batch_max` 等价于 `batchMax`）。
 - 传 `null` 或省略 = 全部默认值。
-- **未知键会抛异常**并列出行合法键——拼错不会被静默忽略。
+- **未知键会抛异常**并列出合法键——拼错不会被静默忽略。
 
 ### 返回值 `TransferResult`
 

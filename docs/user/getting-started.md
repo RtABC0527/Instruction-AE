@@ -1,4 +1,72 @@
-# 上手
+# Getting Started
+
+## 1. What you need
+
+- One **Instruction Logistics Controller**
+- One **Instruction Memory** (the program lives here)
+- One **Instruction Memory Card** (for labelling blocks)
+- An ME network with power and a free channel
+
+Recipes are in the recipe book / JEI; all mod items are in the "Instruction Applied Energistics"
+creative tab.
+
+## 2. Place the controller
+
+Attach it to your ME network (glass cable is enough). It needs a **channel** and **power**;
+without them it executes nothing.
+
+## 3. Label your blocks
+
+1. Hold the **memory card** and pick the current label in its item screen (e.g. `src`).
+2. Right click a block to add that position to the label; right click again to remove it.
+3. Right click the **controller** with the card to hand over all labels. Chat will report
+   "applied N labels (M blocks)".
+
+Labels are the only way a script finds blocks, so label the source and target chests first.
+
+## 4. Insert the program
+
+1. Put the **instruction memory** into the controller slot.
+2. Right click the controller, then press "Switch to JavaScript programming page".
+3. Write code, press "Save & Quit".
+
+The program page only opens when a memory is inserted; otherwise you get "Lack of instruction memory".
+
+## 5. First program
+
+Move 64 iron ingots from the first `src` block to the first `dst` block, once per second:
+
+```js
+API.on("tick", () => {
+  const src = API.world.getBlocksByLabel("src")[0];
+  const dst = API.world.getBlocksByLabel("dst")[0];
+  if (!src || !dst) return;
+
+  API.IO.transfer(src, dst, API.resource.item("minecraft:iron_ingot", 64));
+});
+```
+
+> There is no `API.log` yet. Debugging is limited to watching whether things move and reading
+> exceptions in the server log.
+
+## 6. When does it run
+
+| Situation | Result |
+|---|---|
+| After saving a program | The next tick (≤1 s) runs the top level once, then events drive it |
+| Normal operation | A `tick` event about once per second |
+| Power/channel lost | Paused; resumes where it left off, variables preserved |
+| Memory pulled out | Program unloaded, execution stops |
+| Program edited | Session rebuilt, variables reset |
+
+**Important**: the program is not re-run every second. The top level executes once; periodic work
+must be inside `API.on("tick", ...)`. A program with no handlers runs once and then waits.
+
+Next: [scripting.md](scripting.md).
+
+---
+
+# 上手（中文）
 
 ## 1. 准备
 
@@ -6,6 +74,8 @@
 - 一枚**指令内存**（程序写在这里）
 - 一枚**指令内存卡**（给方块打标签用）
 - 已通电、接好频道的 ME 网络
+
+配方在配方书 / JEI 里查（模组物品都在「指令能源学」创造标签页里）。
 
 ## 2. 放下控制器
 
@@ -42,6 +112,8 @@ API.on("tick", () => {
 });
 ```
 
+> 目前没有 `API.log`，脚本无法输出。调试基本靠"东西有没有被搬动"和服务器日志里的异常。
+
 ## 6. 什么时候会执行
 
 | 情况 | 结果 |
@@ -55,4 +127,4 @@ API.on("tick", () => {
 **重要**：程序不是"每秒从头跑一遍"。顶层代码只执行一次，周期逻辑必须写在 `API.on("tick", ...)` 里。
 没写任何 `API.on` 的程序只会执行一次，然后一直等事件。
 
-下一步 [scripting.md](scripting.md)。
+下一步看 [scripting.md](scripting.md)。
