@@ -10,6 +10,10 @@ import java.util.Set;
  */
 public interface ProgramEventSink {
 
+    /**
+     * Topics this sink currently wants. The bus snapshots it on subscribe, so a sink that
+     * changes its mind must call {@code EventBus.subscribe(this)} again.
+     */
     Set<String> subscribedTopics();
 
     EventQueue queue();

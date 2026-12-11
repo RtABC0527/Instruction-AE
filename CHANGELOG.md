@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] — 2026-12-11（动态订阅）
+
+### Changed
+
+- `ProgramRuntime.subscribedTopics()` 不再硬编码 `tick`：会话打开后从 `HandlerRegistry` 读取脚本真正注册的
+  topic，并在每次 dispatch 之后重新对齐；运行期调用 `API.on` / `API.off` 也会即时生效。
+- 没有处理器的 topic 不会进队列——这决定了以后加 `me:*`、`redstone:*` 这类高频事件时，不会让每台控制器都付队列成本。
+- `tick` 始终订阅：它是打开会话的心跳，不能依赖一个尚未注册的处理器。
+- 新增 `HandlerRegistry.topics()` 与 `ProgramSession.subscribedTopics()`。
+- `ProgramRuntime.runTick` 同时捕获 `RuntimeException`，避免单个会话的意外异常掀翻整个调度循环。
+
+---
+
 ## [Unreleased] — 2026-12-06（事件驱动：调度器 + `API.on` + 移除反复执行）
 
 把「控制器自己每 20 tick 轮询一次」改成「一个调度器发事件、脚本用处理器响应」。
@@ -305,7 +318,8 @@ StoragePort（ScriptBlock / ScriptMEStorage）
 2. 把它加进 `ProgramEvent` 的 `permits` 列表。
 3. 在**产生它的地方**调 `EventBus.get().publish(runtime, ...)`；runtime 用
    `ProgramRuntimeRegistry.runtimeOf(be)` 反查。频率高的事件先想好合并策略。
-4. 把 topic 加进 `ProgramRuntime.subscribedTopics()`，否则总线会直接丢弃它。
+4. 订阅是自动的：脚本 `API.on("xxx", ...)` 注册后，runtime 会在下次 dispatch 结束时把 topic 加进订阅。
+   `tick` 例外，它是常驻心跳，不依赖处理器。
 5. `ProgramRuntime.dispatch` 里决定它是否触发脚本（目前只有 `tick` 会）。
 6. 补文档与（如果可能）纯逻辑测试。
 
@@ -351,18 +365,18 @@ StoragePort（ScriptBlock / ScriptMEStorage）
 
 ## 7. 关键文件索引
 
-| 想看什么 | 去哪 |
-|---|---|
-| 脚本什么时候被触发 | `program/runtime/ProgramScheduler#onServerTick` |
-| 事件总线与队列 | `program/event/EventBus`、`EventQueue` |
-| 一台控制器的运行态 | `program/runtime/ProgramRuntime` |
-| 脚本环境与沙箱 | `program/langs/JavaScript/JavaScriptLanguage`、`JavaScriptSession` |
-| 脚本能调什么 | `program/langs/JavaScript/API` 与其字段类 |
-| 处理器注册 | `program/langs/JavaScript/HandlerRegistry` |
-| 搬运算法 | `transfer/TransferPlanner`、`transfer/TransferExecutor` |
-| 配置解析 | `transfer/TransferConfigs`、`transfer/TransferOptions` |
-| 端点实现 | `transfer/port/*` |
-| 标签怎么存 | `item/InstructionMemoryCard`、`blockentity/...BlockEntity#setLabels` |
-| 程序怎么校验 | `blockentity/...BlockEntity#recompile` |
-| 界面注册 | `client/setup/ClientSetup`、`assets/ae2/screens/*.json` |
-| 设计文档 | `docs/event-driven-architecture.md`、`docs/architecture-walkthrough.md` |
+| 想看什么      | 去哪                                                                     |
+|-----------|------------------------------------------------------------------------|
+| 脚本什么时候被触发 | `program/runtime/ProgramScheduler#onServerTick`                        |
+| 事件总线与队列   | `program/event/EventBus`、`EventQueue`                                  |
+| 一台控制器的运行态 | `program/runtime/ProgramRuntime`                                       |
+| 脚本环境与沙箱   | `program/langs/JavaScript/JavaScriptLanguage`、`JavaScriptSession`      |
+| 脚本能调什么    | `program/langs/JavaScript/API` 与其字段类                                   |
+| 处理器注册     | `program/langs/JavaScript/HandlerRegistry`                             |
+| 搬运算法      | `transfer/TransferPlanner`、`transfer/TransferExecutor`                 |
+| 配置解析      | `transfer/TransferConfigs`、`transfer/TransferOptions`                  |
+| 端点实现      | `transfer/port/*`                                                      |
+| 标签怎么存     | `item/InstructionMemoryCard`、`blockentity/...BlockEntity#setLabels`    |
+| 程序怎么校验    | `blockentity/...BlockEntity#recompile`                                 |
+| 界面注册      | `client/setup/ClientSetup`、`assets/ae2/screens/*.json`                 |
+| 设计文档      | `docs/event-driven-architecture.md`、`docs/architecture-walkthrough.md` |

@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
 import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.program.event.EventBus;
 import com.github.rtabc.instruction_ae.program.event.EventQueue;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
 import com.github.rtabc.instruction_ae.program.event.ProgramEventSink;
@@ -14,6 +15,7 @@ import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramC
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -30,7 +32,6 @@ import java.util.Set;
 public final class ProgramRuntime implements ProgramEventSink {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramRuntime.class);
-    private static final Set<String> TOPICS = Set.of(ProgramTickEvent.TOPIC);
 
     private final InstructionLogisticsControllerBlockEntity blockEntity;
     private final int phase;
@@ -40,6 +41,14 @@ public final class ProgramRuntime implements ProgramEventSink {
     private ProgramSession session;
     private int sessionRevision = -1;
     private boolean prepared;
+
+    /**
+     * What this runtime is subscribed to right now.
+     *
+     * <p>{@code tick} is always included: it is the heartbeat that opens the session in the
+     * first place, so it cannot depend on a handler the session has not registered yet.</p>
+     */
+    private Set<String> subscribedTopics = Set.of(ProgramTickEvent.TOPIC);
 
     ProgramRuntime(InstructionLogisticsControllerBlockEntity blockEntity) {
         this.blockEntity = blockEntity;
@@ -52,7 +61,7 @@ public final class ProgramRuntime implements ProgramEventSink {
 
     @Override
     public Set<String> subscribedTopics() {
-        return TOPICS;
+        return subscribedTopics;
     }
 
     @Override
@@ -99,9 +108,12 @@ public final class ProgramRuntime implements ProgramEventSink {
         try {
             blockEntity.getBudget().reset();
             session.dispatch(context(), event);
-        } catch (ProgramException e) {
+        } catch (ProgramException | RuntimeException e) {
             LOG.info(e.getMessage());
         }
+
+        // Handlers may have been registered or removed while dispatching.
+        refreshSubscriptions();
 
         blockEntity.setChanged();
     }
@@ -138,6 +150,30 @@ public final class ProgramRuntime implements ProgramEventSink {
             session = null;
             LOG.info("Program setup failed at {}: {}", blockEntity.getBlockPos(), e.getMessage());
         }
+
+        refreshSubscriptions();
+    }
+
+    /**
+     * Re-reads the topics the session asked for and tells the bus when they changed.
+     *
+     * <p>Called after opening a session and after every dispatch, because a handler may call
+     * {@code API.on} or {@code API.off} at runtime.</p>
+     */
+    private void refreshSubscriptions() {
+        Set<String> topics;
+        if (session == null) {
+            topics = Set.of(ProgramTickEvent.TOPIC);
+        } else {
+            Set<String> merged = new HashSet<>(session.subscribedTopics());
+            merged.add(ProgramTickEvent.TOPIC);
+            topics = Set.copyOf(merged);
+        }
+
+        if (!topics.equals(subscribedTopics)) {
+            subscribedTopics = topics;
+            EventBus.get().subscribe(this);
+        }
     }
 
     private ProgramContext context() {
@@ -153,6 +189,7 @@ public final class ProgramRuntime implements ProgramEventSink {
             session.close();
             session = null;
         }
+        refreshSubscriptions();
     }
 
     /** Releases the session; called when the controller is removed. */
@@ -161,6 +198,8 @@ public final class ProgramRuntime implements ProgramEventSink {
         prepared = false;
         sessionRevision = -1;
         queue.clear();
+        // closeSession() re-aligns the subscription; a closed runtime must not stay on the bus.
+        EventBus.get().unsubscribe(this);
     }
 
     /** Drains the queue. Returns the number of events dispatched. */

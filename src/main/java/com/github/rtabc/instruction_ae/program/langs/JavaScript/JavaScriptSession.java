@@ -11,6 +11,7 @@ import org.graalvm.polyglot.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -74,6 +75,11 @@ public final class JavaScriptSession implements ProgramSession {
     @Override
     public boolean isStateful() {
         return !registry.isEmpty();
+    }
+
+    @Override
+    public Set<String> subscribedTopics() {
+        return registry.topics();
     }
 
     @Override

@@ -3,7 +3,9 @@ package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 import org.graalvm.polyglot.Value;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The handlers a script registered through {@code API.on/once}.
@@ -34,6 +36,15 @@ public final class HandlerRegistry {
 
     public int size() {
         return handlers.size();
+    }
+
+    /** Topics that currently have at least one handler; drives the runtime's subscription. */
+    public Set<String> topics() {
+        Set<String> topics = new HashSet<>();
+        for (Handler handler : handlers) {
+            topics.add(handler.topic);
+        }
+        return topics;
     }
 
     /** Snapshot of the handlers that should run for this event, in registration order. */

@@ -4,6 +4,8 @@ import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
 
+import java.util.Set;
+
 /**
  * A long-lived program instance that keeps its own state and receives events.
  *
@@ -27,6 +29,14 @@ public interface ProgramSession extends AutoCloseable {
      * @param context fresh context for this dispatch, carrying the current budget
      */
     void dispatch(ProgramContext context, ProgramEvent event) throws ProgramException;
+
+    /**
+     * Topics the program registered handlers for. The runtime subscribes to exactly these;
+     * an event nobody asked for must never enter the queue.
+     */
+    default Set<String> subscribedTopics() {
+        return Set.of();
+    }
 
     /**
      * False once the session can no longer dispatch, e.g. after its context was interrupted.
