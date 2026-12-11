@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.init;
 
 
+import com.github.rtabc.instruction_ae.item.Memory;
 import com.github.rtabc.instruction_ae.item.MemoryCard;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,13 +18,13 @@ public class ModItems {
     public static final RegistryObject<Item> MEMORY =
             ITEM.register(
                     "memory",
-                    () -> new Item(new Item.Properties().stacksTo(1))
+                    Memory::new
             );
 
     public static final RegistryObject<Item> MEMORY_CARD =
             ITEM.register(
                     "memory_card",
-                    () -> new MemoryCard(new Item.Properties().stacksTo(1))
+                    MemoryCard::new
             );
 
     public static void register(IEventBus bus){

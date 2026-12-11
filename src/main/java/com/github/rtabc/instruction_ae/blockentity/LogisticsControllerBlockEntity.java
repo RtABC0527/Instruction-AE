@@ -14,7 +14,8 @@ import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.runtime.ProgramRuntimeRegistry;
-import com.github.rtabc.instruction_ae.program.services.program.*;
+import com.github.rtabc.instruction_ae.program.services.program.ProgramLangRegistries;
+import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutionBudget;
 import net.minecraft.core.BlockPos;
@@ -36,8 +37,8 @@ import org.slf4j.LoggerFactory;
 import java.util.EnumSet;
 import java.util.UUID;
 
-import static com.github.rtabc.instruction_ae.item.MemoryCard.getProgramLang;
-import static com.github.rtabc.instruction_ae.item.MemoryCard.getProgramText;
+import static com.github.rtabc.instruction_ae.item.Memory.getProgramLang;
+import static com.github.rtabc.instruction_ae.item.Memory.getProgramText;
 
 public class LogisticsControllerBlockEntity
         extends BlockEntity

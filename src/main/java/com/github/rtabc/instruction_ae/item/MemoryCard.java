@@ -3,7 +3,6 @@ package com.github.rtabc.instruction_ae.item;
 import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.network.HighlightBlockPacket;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
 import com.github.rtabc.instruction_ae.screen.MemoryCardScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -27,8 +26,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static com.github.rtabc.instruction_ae.init.ModItems.MEMORY;
-
 /**
  * <pre>
  * MemoryCard:
@@ -49,8 +46,8 @@ public class MemoryCard extends Item {
     public static final String TAG_KEY_LABEL_NOW = "labelNow";
     public static final String TAG_KEY_LABELS = "labels";
 
-    public MemoryCard(Properties pProperties) {
-        super(pProperties);
+    public MemoryCard() {
+        super(new Item.Properties().stacksTo(1));
     }
 
     @Override
@@ -129,7 +126,7 @@ public class MemoryCard extends Item {
                 .map(l -> BlockPos.of(l).immutable())
                 .toList());
 
-        if(!positions.contains(pos)) {
+        if (!positions.contains(pos)) {
             //if not found,add pos
             positions.add(pos);
             ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.send(
@@ -138,7 +135,7 @@ public class MemoryCard extends Item {
             );
 
             player.displayClientMessage(Component.translatable("info.instruction_ae.block_added", pos.toShortString(), labelNow), true);
-        }else{
+        } else {
             //if found,remove pos
             positions.remove(pos);
             ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.send(
@@ -152,37 +149,11 @@ public class MemoryCard extends Item {
         //update
         labels.putLongArray(labelNow,
                 positions.stream()
-                    .map(BlockPos::asLong)
-                    .toList()
+                        .map(BlockPos::asLong)
+                        .toList()
         );
         tag.put(TAG_KEY_LABELS, labels);
         stack.setTag(tag);
         player.getInventory().setChanged();
-    }
-
-    public static String getProgramLang(ItemStack stack) {
-        if(stack == null) return null;
-        if(stack.isEmpty()) return null;
-        if(!stack.is(MEMORY.get())) return null;
-        if(!stack.getOrCreateTag().contains("lang")) return "";
-        return stack.getOrCreateTag().getString("lang");
-    }
-
-    public static String getProgramText(ItemStack stack) {
-        if(stack == null) return null;
-        if(stack.isEmpty()) return null;
-        if(!stack.is(MEMORY.get())) return null;
-        if(!stack.getOrCreateTag().contains("text")) return "";
-        return stack.getOrCreateTag().getString("text");
-    }
-
-    public static void setProgramText(ItemStack stack, String text, ProgramLanguage lang) {
-        if(stack == null) return;
-        if(stack.isEmpty()) return;
-        if(!stack.is(MEMORY.get())) return;
-        if(!stack.getOrCreateTag().contains("text")) stack.getOrCreateTag().putString("text", "");;
-        stack.getOrCreateTag().putString("text", text);
-        if(!stack.getOrCreateTag().contains("lang")) stack.getOrCreateTag().putString("lang", "");;
-        stack.getOrCreateTag().putString("lang", lang.getID());
     }
 }

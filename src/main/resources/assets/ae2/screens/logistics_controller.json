@@ -25,12 +25,6 @@
     }
   },
   "widgets": {
-    "switch_sfml": {
-      "left": -120,
-      "top": 0,
-      "width": 120,
-      "height": 20
-    },
     "switch_JavaScript": {
       "left": -120,
       "top": 30,

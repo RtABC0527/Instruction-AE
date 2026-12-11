@@ -14,7 +14,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-import static com.github.rtabc.instruction_ae.item.MemoryCard.setProgramText;
+import static com.github.rtabc.instruction_ae.item.Memory.setProgramText;
 
 public class ProgramTextPacket {
     private final BlockPos pos;
