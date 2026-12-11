@@ -23,14 +23,14 @@ import org.slf4j.LoggerFactory;
  *
  * <p>P0 measures but never cuts: the documented per-runtime slice is not enforced yet, because
  * a script that legitimately takes 6 ms would be truncated and the "identical to the old
- * behaviour" goal would be lost.</p>
+ * behavior" goal would be lost.</p>
  */
 @Mod.EventBusSubscriber(modid = InstructionAE.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ProgramScheduler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramScheduler.class);
 
-    /** Soft budget used for logging only in P0. */
+    /** Soft budget used for logging. */
     private static final long TICK_WARN_NANOS = 20_000_000L;
     private static final long WARN_COOLDOWN_TICKS = 200L;
 

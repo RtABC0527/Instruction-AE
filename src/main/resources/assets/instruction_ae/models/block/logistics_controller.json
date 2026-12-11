@@ -2,9 +2,9 @@
 	"format_version": "1.9.0",
 	"credit": "Made with Blockbench",
 	"textures": {
-		"0": "instruction_ae:block/instruction_logistics_controller/side",
-		"1": "instruction_ae:block/instruction_logistics_controller/top_bottom",
-		"particle": "instruction_ae:block/instruction_logistics_controller/side"
+		"0": "instruction_ae:block/logistics_controller/side",
+		"1": "instruction_ae:block/logistics_controller/top_bottom",
+		"particle": "instruction_ae:block/logistics_controller/side"
 	},
 	"elements": [
 		{

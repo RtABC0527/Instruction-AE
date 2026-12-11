@@ -1,8 +1,8 @@
 package com.github.rtabc.instruction_ae.client.setup;
 
 import appeng.init.client.InitScreens;
-import com.github.rtabc.instruction_ae.menu.InstructionLogisticsControllerMenu;
-import com.github.rtabc.instruction_ae.screen.InstructionLogisticsControllerScreen;
+import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
+import com.github.rtabc.instruction_ae.screen.LogisticsControllerScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,9 +19,9 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         InitScreens.register(
-                InstructionLogisticsControllerMenu.MENU_TYPE,
-                InstructionLogisticsControllerScreen::new,
-                "/screens/instruction_logistics_controller.json"
+                LogisticsControllerMenu.MENU_TYPE,
+                LogisticsControllerScreen::new,
+                "/screens/logistics_controller.json"
         );
     }
 }

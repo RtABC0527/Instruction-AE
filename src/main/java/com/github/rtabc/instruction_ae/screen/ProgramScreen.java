@@ -24,7 +24,7 @@ public class ProgramScreen extends Screen {
     private Button quitButton;
     private MultiLineEditBox programEditor;
     protected ProgramScreen(Screen parent, BlockPos blockPos, @NotNull String programText, ProgramLanguage lang) {
-        super(Component.translatable("gui.instruction_ae.title.instruction_logistics_controller.program"));
+        super(Component.translatable("gui.instruction_ae.title.logistics_controller.program"));
         this.parent = parent;
         this.blockPos = blockPos;
         this.programText = programText;
@@ -39,7 +39,7 @@ public class ProgramScreen extends Screen {
         int y = (height-166) / 2;
 
         this.quitButton = Button.builder(
-                        Component.translatable("gui.instruction_ae.button.instruction_logistics_controller.save_program"),
+                        Component.translatable("gui.instruction_ae.button.logistics_controller.save_program"),
                         (UnUsedVar) -> {
                             sendMsgAndQuit(programEditor.getValue());
                         })
@@ -50,7 +50,7 @@ public class ProgramScreen extends Screen {
         this.programEditor = new MultiLineEditBox(
                 this.font,
                 x, y,176, 146,
-                Component.translatable("gui.instruction_ae.multiline_editbox.instruction_logistics_controller.programming"),
+                Component.translatable("gui.instruction_ae.multiline_editbox.logistics_controller.programming"),
                 Component.literal("")
         );
         programEditor.setValue(programText);

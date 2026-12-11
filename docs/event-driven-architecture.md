@@ -17,9 +17,9 @@
 
 | 角色 | 物品 / 方块 | 职责 | 存储 |
 |---|---|---|---|
-| **程序载体** | `instruction_memory`（指令内存） | 只存程序：`text` + `lang` | 物品 NBT |
-| **标签载体** | `instruction_memory_card`（指令内存卡） | 只存标签：`labels` + `labelNow` | 物品 NBT |
-| **执行者** | `instruction_logistics_controller`（控制器） | 编译、调度、执行、报错 | 内存中的运行态（**不落盘**） |
+| **程序载体** | `memory`（指令内存） | 只存程序：`text` + `lang` | 物品 NBT |
+| **标签载体** | `memory_card`（指令内存卡） | 只存标签：`labels` + `labelNow` | 物品 NBT |
+| **执行者** | `logistics_controller`（控制器） | 编译、调度、执行、报错 | 内存中的运行态（**不落盘**） |
 
 由此推出四条硬规则，后续所有设计都不得违反：
 
@@ -28,8 +28,8 @@
 3. **拔掉内存 = 程序卸载**（停执行、关 Context），而不是继续跑缓存。拔掉内存卡只影响标签，不影响正在运行的程序。
 4. **运行态（处理器、Context、作业）不写存档**。存档只存"哪个物品里有什么"，不存"脚本跑到哪了"。
 
-> 现状核对：这三者的分工**代码里已经成立**（槽位 `isItemValid` 只收 `INSTRUCTION_MEMORY`；`getProgramText/setProgramText` 只对 memory 生效；卡只有 `labels`/`labelNow`）。
-> 唯一别扭的是程序读写工具方法挂在 `InstructionMemoryCard` 上（命名误导）。设计里建议把它们挪到 `item/InstructionMemoryProgram`，纯整理，行为不变。
+> 现状核对：这三者的分工**代码里已经成立**（槽位 `isItemValid` 只收 `MEMORY`；`getProgramText/setProgramText` 只对 memory 生效；卡只有 `labels`/`labelNow`）。
+> 唯一别扭的是程序读写工具方法挂在 `MemoryCard` 上（命名误导）。设计里建议把它们挪到 `item/MemoryProgram`，纯整理，行为不变。
 
 ---
 
@@ -37,7 +37,7 @@
 
 | 事实（代码位置） | 后果 |
 |---|---|
-| `InstructionLogisticsControllerBlockEntity#tick` 每 20 tick 调一次 `execute` | 延迟量化成 0–1000ms，无事发生时也在空转 |
+| `LogisticsControllerBlockEntity#tick` 每 20 tick 调一次 `execute` | 延迟量化成 0–1000ms，无事发生时也在空转 |
 | `JavaScriptLanguage#execute` 每次 `createContext()` → `eval(整个源码)` → `close(true)` | 脚本**没有跨周期状态**，无法缓存、无法等待、无法记住"上次的值" |
 | `TransferExecutor#execute` 在调用线程里跑完整 plan，预算 10ms 封顶 | 大批量搬运要么被截断，要么把 tick 卡满 |
 | `ProgramEventLoop` 是 7 行空壳 | 没有事件模型，也没有地方承载它 |
@@ -358,7 +358,7 @@ job.id / job.isDone() / job.cancel() / job.result()
 | `ProgramContextImpl` | `isCancelled` 读运行时状态而非预算；`log` 接 trace 环形缓冲 |
 | `InstructionAE` | 注册 `ServerTickEvent`、EventBus 生命周期（`ServerStopping` 清理） |
 | `ProgramScreen` | 显示事件计数 / 最后错误 / trace（纯前端） |
-| `InstructionMemoryCard` | 只留标签逻辑；程序读写工具方法迁到 `item/InstructionMemoryProgram`（纯整理） |
+| `MemoryCard` | 只留标签逻辑；程序读写工具方法迁到 `item/MemoryProgram`（纯整理） |
 
 分层不变：`transfer` 仍不依赖 `script_class` / `langs`；`event` / `runtime` 只依赖 `program.execute` 与 `transfer`。
 

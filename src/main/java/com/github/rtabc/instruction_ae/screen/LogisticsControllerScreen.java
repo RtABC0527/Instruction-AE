@@ -3,7 +3,7 @@ package com.github.rtabc.instruction_ae.screen;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;
 import com.github.rtabc.instruction_ae.init.ModItems;
-import com.github.rtabc.instruction_ae.menu.InstructionLogisticsControllerMenu;
+import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramLangRegistries;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
 import net.minecraft.network.chat.Component;
@@ -12,12 +12,12 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity.MEMORY_SLOT;
+import static com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity.MEMORY_SLOT;
 
-public class InstructionLogisticsControllerScreen extends UpgradeableScreen<InstructionLogisticsControllerMenu> {
-    private static final Logger log = LoggerFactory.getLogger(InstructionLogisticsControllerScreen.class);
+public class LogisticsControllerScreen extends UpgradeableScreen<LogisticsControllerMenu> {
+    private static final Logger log = LoggerFactory.getLogger(LogisticsControllerScreen.class);
 
-    public InstructionLogisticsControllerScreen(InstructionLogisticsControllerMenu menu, Inventory inv, Component title, ScreenStyle style) {
+    public LogisticsControllerScreen(LogisticsControllerMenu menu, Inventory inv, Component title, ScreenStyle style) {
         super(menu,inv,title, style);
         addSwitchButton();
     }
@@ -27,13 +27,13 @@ public class InstructionLogisticsControllerScreen extends UpgradeableScreen<Inst
             String lang = programLang.getID();
             this.widgets.addButton(
                     "switch_%s".formatted(lang),
-                    Component.translatable("gui.instruction_ae.button.instruction_logistics_controller.switch_%s".formatted(lang)),
+                    Component.translatable("gui.instruction_ae.button.logistics_controller.switch_%s".formatted(lang)),
                     () -> {
                         if (minecraft != null) {
                             ItemStack item = menu.getHost().getItemHandler().getStackInSlot(MEMORY_SLOT);
                             if (minecraft.player != null) {
-                                if (item.isEmpty() || !item.is(ModItems.INSTRUCTION_MEMORY.get())) {
-                                    minecraft.player.sendSystemMessage(Component.translatable("error.instruction_ae.no_instruction_memory"));
+                                if (item.isEmpty() || !item.is(ModItems.MEMORY.get())) {
+                                    minecraft.player.sendSystemMessage(Component.translatable("error.instruction_ae.no_memory"));
                                     return;
                                 }
                                 if (!item.getOrCreateTag().getString("lang").isEmpty() && !item.getOrCreateTag().getString("lang").equals(lang)) {

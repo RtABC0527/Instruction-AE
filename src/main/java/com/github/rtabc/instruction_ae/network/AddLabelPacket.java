@@ -9,7 +9,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.TAG_KEY_LABELS;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.TAG_KEY_LABELS;
 
 public class AddLabelPacket {
     private String labelName;
@@ -32,7 +32,7 @@ public class AddLabelPacket {
             ServerPlayer player = context.getSender();
             if(player == null) return;
             ItemStack stack = player.getMainHandItem();
-            if(stack.isEmpty() || !stack.is(ModItems.INSTRUCTION_MEMORY_CARD.get())) return;
+            if(stack.isEmpty() || !stack.is(ModItems.MEMORY_CARD.get())) return;
 
             CompoundTag labelTags = stack.getOrCreateTagElement(TAG_KEY_LABELS);
             if (!labelTags.contains(packet.labelName)) {

@@ -20,9 +20,9 @@ public class ModBlockTagProvider extends BlockTagsProvider {
     @Override
     protected void addTags(HolderLookup.@NotNull Provider pProvider) {
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                .add(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get());
+                .add(ModBlocks.LOGISTICS_CONTROLLER.get());
 
         tag(BlockTags.NEEDS_IRON_TOOL)
-                .add(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get());
+                .add(ModBlocks.LOGISTICS_CONTROLLER.get());
     }
 }

@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,7 +29,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.github.rtabc.instruction_ae.InstructionAE.MODID;
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.TAG_KEY_LABELS;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.TAG_KEY_LABELS;
 
 @Mod.EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
 public class HighlightRender {
@@ -101,7 +100,7 @@ public class HighlightRender {
         if (hold != last) {
             last = hold;
             ClientHighlightManager.clear();
-            if(hold.is(ModItems.INSTRUCTION_MEMORY_CARD.get())){
+            if(hold.is(ModItems.MEMORY_CARD.get())){
                 Set<String> keys = hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getAllKeys();
 
                 for (String key : keys) {

@@ -22,14 +22,14 @@
 | 类 | 职责 |
 |---|---|
 | `InstructionAE` | mod 主类。构造时注册物品/方块/方块实体/菜单/网络；`commonSetup` 里注册语言（JavaScript）、三种资源解析器、三种传输端点工厂 |
-| `init/ModItems` | 两个物品：`instruction_memory`（**程序载体**，纯 `Item`）、`instruction_memory_card`（**标签载体**） |
+| `init/ModItems` | 两个物品：`memory`（**程序载体**，纯 `Item`）、`memory_card`（**标签载体**） |
 | `init/ModBlocks` / `ModBlockEntities` / `ModMenus` / `ModUpgrades` / `ModCreativeModeTabs` | 注册表样板 |
 
 ---
 
 ## 3. 方块与方块实体
 
-### `block/InstructionLogisticsControllerBlock`
+### `block/LogisticsControllerBlock`
 
 控制器方块的**外观与交互**，不含业务：
 
@@ -39,13 +39,13 @@
 - `setPlacedBy` → 记录 owner
 - `playerWillDestroy` → 破坏时把内存与升级卡掉出来
 
-### `blockentity/InstructionLogisticsControllerBlockEntity`
+### `blockentity/LogisticsControllerBlockEntity`
 
 控制器的**全部持久状态**：
 
 | 字段 | 含义 |
 |---|---|
-| `itemHandler` | 1 格，只收 `instruction_memory` |
+| `itemHandler` | 1 格，只收 `memory` |
 | `upgradeInventory` | 8 格升级卡，变化时重算预算与功耗 |
 | `labels` | `标签名 → long[]`，控制器自己的一份副本 |
 | `programText` / `programLang` | 从内存物品读来的缓存（**不存盘**，程序真相在物品上） |
@@ -55,14 +55,14 @@
 
 关键方法：`onContentsChanged`（重新编译）、`load/saveAdditional`、`setLabels`（过滤空标签、返回 boolean）、`isGridActive()`。
 
-### `item/InstructionMemoryCard`
+### `item/MemoryCard`
 
 **标签**的编辑与提交，与程序完全无关：
 
 - `use` → 客户端打开标签界面
 - `onItemUseFirst` → 右键控制器 = 提交标签；右键普通方块 = 在当前标签里增删该坐标
 - `applyLabels` → 统计后提示「写入 N 个标签、M 个方块」
-- 同文件里的 `getProgramText/setProgramText` 只对 `instruction_memory` 生效（命名遗留，建议迁走）
+- 同文件里的 `getProgramText/setProgramText` 只对 `memory` 生效（命名遗留，建议迁走）
 
 ---
 
@@ -191,10 +191,10 @@ IOAPI.transfer
 
 | 类 | 职责 |
 |---|---|
-| `menu/InstructionLogisticsControllerMenu` | 控制器菜单：1 个内存槽 + 8 个升级槽 |
-| `screen/InstructionLogisticsControllerScreen` | 管理页；按钮进编程页/标签页 |
+| `menu/LogisticsControllerMenu` | 控制器菜单：1 个内存槽 + 8 个升级槽 |
+| `screen/LogisticsControllerScreen` | 管理页；按钮进编程页/标签页 |
 | `screen/ProgramScreen` | 代码编辑器，保存时发 `ProgramTextPacket` |
-| `screen/InstructionMemoryCardScreen` | 标签列表：增删、翻页、定位 |
+| `screen/MemoryCardScreen` | 标签列表：增删、翻页、定位 |
 | `network/*Packet`（6 个） | 程序文本、标签增删改清、高亮、导航 |
 | `client/highlight/*`、`client/navigation/*` | 手持内存卡时高亮已标方块、粒子导航 |
 | `client/setup/*` | 渲染类型与客户端事件注册 |

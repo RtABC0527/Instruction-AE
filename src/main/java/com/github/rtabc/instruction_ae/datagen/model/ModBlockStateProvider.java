@@ -15,11 +15,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
-        simpleBlockWithItem(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get(),
+        simpleBlockWithItem(ModBlocks.LOGISTICS_CONTROLLER.get(),
                 new ModelFile.UncheckedModelFile(
                         ResourceLocation.fromNamespaceAndPath(
                                 InstructionAE.MODID,
-                                "block/instruction_logistics_controller"
+                                "block/logistics_controller"
                         )
                 )
         );

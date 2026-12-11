@@ -91,13 +91,13 @@ public final class EventQueue {
 
 ```java
 public final class ProgramRuntime {
-    ProgramRuntime(InstructionLogisticsControllerBlockEntity be);
+    ProgramRuntime(LogisticsControllerBlockEntity be);
 
     boolean isDue(long gameTime);        // (gameTime + phase) % 20 == 0
     boolean isRunnable();                // grid active && cachedProgramExecutor != null
     void dispatch(ProgramEvent e);       // 调 executor，catch ProgramException 后 log.info
     ProgramQueue queue();
-    InstructionLogisticsControllerBlockEntity blockEntity();
+    LogisticsControllerBlockEntity blockEntity();
 }
 ```
 
@@ -119,8 +119,8 @@ public final class ProgramRuntime {
 
 ```java
 public final class ProgramRuntimeRegistry {
-    static void register(InstructionLogisticsControllerBlockEntity be);   // onLoad
-    static void unregister(InstructionLogisticsControllerBlockEntity be); // setRemoved / onChunkUnloaded
+    static void register(LogisticsControllerBlockEntity be);   // onLoad
+    static void unregister(LogisticsControllerBlockEntity be); // setRemoved / onChunkUnloaded
     static List<ProgramRuntime> all(ServerLevel level);                   // 调度用
     static void clearLevel(ServerLevel level);
     static void clearAll();
@@ -173,7 +173,7 @@ for (ServerLevel level : server.getAllLevels())
 
 ### T7 — BE 接线
 
-**修改** `blockentity/InstructionLogisticsControllerBlockEntity.java`
+**修改** `blockentity/LogisticsControllerBlockEntity.java`
 
 | 改动 | 细节 |
 |---|---|
@@ -189,7 +189,7 @@ for (ServerLevel level : server.getAllLevels())
 
 ### T8 — 关掉 BlockEntityTicker
 
-**修改** `block/InstructionLogisticsControllerBlock.java`：`getTicker(...)` 直接 `return null`。
+**修改** `block/LogisticsControllerBlock.java`：`getTicker(...)` 直接 `return null`。
 
 - 保留方法和注解（`EntityBlock` 接口要求），只是不再提供 ticker。
 - 这样"每 tick 谁扫控制器"只剩调度器一个答案，避免两套机制并存。
@@ -253,7 +253,7 @@ for (ServerLevel level : server.getAllLevels())
 - 不接 ME / 红石 / 方块 / 时间事件（P1）
 - 不改 GUI、不加 trace 面板（P5）
 - 不删 `setChanged()`
-- 不整理 `InstructionMemoryCard` 里的程序工具方法（纯整理，单独提交）
+- 不整理 `MemoryCard` 里的程序工具方法（纯整理，单独提交）
 
 ---
 
@@ -271,7 +271,7 @@ for (ServerLevel level : server.getAllLevels())
 
 ## 回退
 
-1. `getTicker` 恢复返回 `InstructionLogisticsControllerBlockEntity::tick`（T8 反向）
+1. `getTicker` 恢复返回 `LogisticsControllerBlockEntity::tick`（T8 反向）
 2. 恢复 `tick` 方法体（T7 反向）
 3. 删除 `program/event`、`program/runtime` 两个包
 4. 若已提交基线，`git revert` 整个 P0 提交即可

@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.init;
 
-import com.github.rtabc.instruction_ae.menu.InstructionLogisticsControllerMenu;
+import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -14,10 +14,10 @@ public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENU =
             DeferredRegister.create(ForgeRegistries.MENU_TYPES, MODID);
 
-    public static final RegistryObject<MenuType<InstructionLogisticsControllerMenu>> INSTRUCTION_LOGISTICS_CONTROLLER_MENU =
+    public static final RegistryObject<MenuType<LogisticsControllerMenu>> LOGISTICS_CONTROLLER_MENU =
             MENU.register(
-                    "instruction_logistics_controller_menu",
-                    () -> InstructionLogisticsControllerMenu.MENU_TYPE
+                    "logistics_controller_menu",
+                    () -> LogisticsControllerMenu.MENU_TYPE
             );
 
     public static void register(IEventBus bus){

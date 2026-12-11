@@ -12,7 +12,7 @@ import appeng.menu.locator.MenuLocators;
 import com.github.rtabc.instruction_ae.init.ModBlockEntities;
 import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
-import com.github.rtabc.instruction_ae.menu.InstructionLogisticsControllerMenu;
+import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.runtime.ProgramRuntimeRegistry;
 import com.github.rtabc.instruction_ae.program.services.program.*;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
@@ -36,20 +36,20 @@ import org.slf4j.LoggerFactory;
 import java.util.EnumSet;
 import java.util.UUID;
 
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.getProgramLang;
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.getProgramText;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.getProgramLang;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.getProgramText;
 
-public class InstructionLogisticsControllerBlockEntity
+public class LogisticsControllerBlockEntity
         extends BlockEntity
         implements IInWorldGridNodeHost, IUpgradeableObject
 {
-    private static final Logger log = LoggerFactory.getLogger(InstructionLogisticsControllerBlockEntity.class);
+    private static final Logger log = LoggerFactory.getLogger(LogisticsControllerBlockEntity.class);
     public static final int MEMORY_SLOT = 0;
     public static final int MAX_UPGRADE_SLOTS = 8;
 
 
     private final IUpgradeInventory upgradeInventory = UpgradeInventories.forMachine(
-            ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get(),
+            ModBlocks.LOGISTICS_CONTROLLER.get(),
             MAX_UPGRADE_SLOTS,
             this::onUpgradesChanged
     );
@@ -67,7 +67,7 @@ public class InstructionLogisticsControllerBlockEntity
     private final ItemStackHandler itemHandler = new ItemStackHandler(1){
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            if (slot == 0) return stack.is(ModItems.INSTRUCTION_MEMORY.get());
+            if (slot == 0) return stack.is(ModItems.MEMORY.get());
             return false;
         }
 
@@ -89,8 +89,8 @@ public class InstructionLogisticsControllerBlockEntity
         }
     };
 
-    public InstructionLogisticsControllerBlockEntity( BlockPos pPos, BlockState pBlockState) {
-        super(ModBlockEntities.INSTRUCTION_LOGISTICS_CONTROLLER_BLOCK_ENTITY.get(), pPos, pBlockState);
+    public LogisticsControllerBlockEntity(BlockPos pPos, BlockState pBlockState) {
+        super(ModBlockEntities.LOGISTICS_CONTROLLER_BLOCK_ENTITY.get(), pPos, pBlockState);
     }
 
     public ItemStackHandler getItemHandler() {
@@ -159,7 +159,7 @@ public class InstructionLogisticsControllerBlockEntity
 
     //About Menu
     public void openMenu(Player player) {
-        MenuOpener.open(InstructionLogisticsControllerMenu.MENU_TYPE,player, MenuLocators.forBlockEntity(this));
+        MenuOpener.open(LogisticsControllerMenu.MENU_TYPE,player, MenuLocators.forBlockEntity(this));
     }
 
     //About AE
@@ -179,12 +179,12 @@ public class InstructionLogisticsControllerBlockEntity
                     .setExposedOnSides(EnumSet.allOf(Direction.class))
                     .setIdlePowerUsage(powerUsage)
                     .setFlags(GridFlags.REQUIRE_CHANNEL)
-                    .setVisualRepresentation(new ItemStack(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get()));
+                    .setVisualRepresentation(new ItemStack(ModBlocks.LOGISTICS_CONTROLLER.get()));
         }
         return mainGridNode;
     }
 
-    private void onNodeChange(InstructionLogisticsControllerBlockEntity be, IGridNode iGridNode) {
+    private void onNodeChange(LogisticsControllerBlockEntity be, IGridNode iGridNode) {
     }
 
     @Override

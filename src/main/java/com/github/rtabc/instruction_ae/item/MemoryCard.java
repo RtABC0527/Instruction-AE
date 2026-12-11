@@ -1,10 +1,10 @@
 package com.github.rtabc.instruction_ae.item;
 
-import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.network.HighlightBlockPacket;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
-import com.github.rtabc.instruction_ae.screen.InstructionMemoryCardScreen;
+import com.github.rtabc.instruction_ae.screen.MemoryCardScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,13 +26,12 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 
-import static com.github.rtabc.instruction_ae.init.ModItems.INSTRUCTION_MEMORY;
+import static com.github.rtabc.instruction_ae.init.ModItems.MEMORY;
 
 /**
  * <pre>
- * InstructionMemoryCard:
+ * MemoryCard:
  *   Tag:
  *     TAG_KEY_LABEL_NOW:String  //store now label name
  *     TAG_KEY_LABELS:CompoundTag  //store total labels
@@ -44,14 +42,14 @@ import static com.github.rtabc.instruction_ae.init.ModItems.INSTRUCTION_MEMORY;
  *       ...
  * </pre>
  * */
-public class InstructionMemoryCard extends Item {
+public class MemoryCard extends Item {
 
-    private static final Logger log = LoggerFactory.getLogger(InstructionMemoryCard.class);
+    private static final Logger log = LoggerFactory.getLogger(MemoryCard.class);
 
     public static final String TAG_KEY_LABEL_NOW = "labelNow";
     public static final String TAG_KEY_LABELS = "labels";
 
-    public InstructionMemoryCard(Properties pProperties) {
+    public MemoryCard(Properties pProperties) {
         super(pProperties);
     }
 
@@ -59,7 +57,7 @@ public class InstructionMemoryCard extends Item {
     public @NotNull InteractionResultHolder<ItemStack> use(Level pLevel, @NotNull Player pPlayer, @NotNull InteractionHand pUsedHand) {
         if(!pLevel.isClientSide) return InteractionResultHolder.pass(pPlayer.getItemInHand(pUsedHand));
         Minecraft.getInstance().setScreen(
-                new InstructionMemoryCardScreen()
+                new MemoryCardScreen()
         );
         return InteractionResultHolder.success(pPlayer.getItemInHand(pUsedHand));
     }
@@ -75,7 +73,7 @@ public class InstructionMemoryCard extends Item {
         String labelNow = tag.getString(TAG_KEY_LABEL_NOW);
 
         if (!level.isClientSide) {
-            if(level.getBlockEntity(pos) instanceof InstructionLogisticsControllerBlockEntity be){
+            if(level.getBlockEntity(pos) instanceof LogisticsControllerBlockEntity be){
                 applyLabels(be, labels, player);
             }else{
                 addBlockToLabel(stack, labels, labelNow, pos, player, tag);
@@ -88,7 +86,7 @@ public class InstructionMemoryCard extends Item {
      * Hands the card's labels to the controller and tells the player what actually happened.
      * Previously this was silent, which made a failed submit indistinguishable from an empty label.
      */
-    private static void applyLabels(InstructionLogisticsControllerBlockEntity be,
+    private static void applyLabels(LogisticsControllerBlockEntity be,
                                     CompoundTag labels,
                                     Player player) {
         int labelCount = 0;
@@ -165,7 +163,7 @@ public class InstructionMemoryCard extends Item {
     public static String getProgramLang(ItemStack stack) {
         if(stack == null) return null;
         if(stack.isEmpty()) return null;
-        if(!stack.is(INSTRUCTION_MEMORY.get())) return null;
+        if(!stack.is(MEMORY.get())) return null;
         if(!stack.getOrCreateTag().contains("lang")) return "";
         return stack.getOrCreateTag().getString("lang");
     }
@@ -173,7 +171,7 @@ public class InstructionMemoryCard extends Item {
     public static String getProgramText(ItemStack stack) {
         if(stack == null) return null;
         if(stack.isEmpty()) return null;
-        if(!stack.is(INSTRUCTION_MEMORY.get())) return null;
+        if(!stack.is(MEMORY.get())) return null;
         if(!stack.getOrCreateTag().contains("text")) return "";
         return stack.getOrCreateTag().getString("text");
     }
@@ -181,7 +179,7 @@ public class InstructionMemoryCard extends Item {
     public static void setProgramText(ItemStack stack, String text, ProgramLanguage lang) {
         if(stack == null) return;
         if(stack.isEmpty()) return;
-        if(!stack.is(INSTRUCTION_MEMORY.get())) return;
+        if(!stack.is(MEMORY.get())) return;
         if(!stack.getOrCreateTag().contains("text")) stack.getOrCreateTag().putString("text", "");;
         stack.getOrCreateTag().putString("text", text);
         if(!stack.getOrCreateTag().contains("lang")) stack.getOrCreateTag().putString("lang", "");;

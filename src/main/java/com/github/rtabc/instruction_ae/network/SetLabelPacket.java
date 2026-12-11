@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.TAG_KEY_LABEL_NOW;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.TAG_KEY_LABEL_NOW;
 
 public class SetLabelPacket {
     private String labelName;
@@ -31,7 +31,7 @@ public class SetLabelPacket {
             ServerPlayer player = context.getSender();
             if(player == null) return;
             ItemStack stack = player.getMainHandItem();
-            if(stack.isEmpty() || !stack.is(ModItems.INSTRUCTION_MEMORY_CARD.get())) return;
+            if(stack.isEmpty() || !stack.is(ModItems.MEMORY_CARD.get())) return;
 
             stack.getOrCreateTag().putString(TAG_KEY_LABEL_NOW,packet.labelName);
 

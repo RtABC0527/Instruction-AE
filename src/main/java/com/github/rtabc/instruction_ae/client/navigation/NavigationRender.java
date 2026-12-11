@@ -20,7 +20,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -48,7 +47,7 @@ public class NavigationRender {
         if (hold != last) {
             last = hold;
 
-            if(!hold.is(ModItems.INSTRUCTION_MEMORY_CARD.get())){
+            if(!hold.is(ModItems.MEMORY_CARD.get())){
                 ClientNavigationManager.stop();
                 return;
             }

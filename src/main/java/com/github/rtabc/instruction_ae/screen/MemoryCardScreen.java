@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -28,10 +27,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.TAG_KEY_LABELS;
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.TAG_KEY_LABEL_NOW;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.TAG_KEY_LABELS;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.TAG_KEY_LABEL_NOW;
 
-public class InstructionMemoryCardScreen extends Screen {
+public class MemoryCardScreen extends Screen {
     //base size(176*166)
     private static final int BASE_W  = 176;
     private static final int BASE_H  = 166;
@@ -64,7 +63,7 @@ public class InstructionMemoryCardScreen extends Screen {
     private Button nextPageButton;
     private Button previousPageButton;
 
-    public InstructionMemoryCardScreen() {
+    public MemoryCardScreen() {
         super(Component.literal(""));
     }
 
@@ -100,7 +99,7 @@ public class InstructionMemoryCardScreen extends Screen {
 
         searchBox = new EditBox(
                 this.font, panelX, panelY + WIDGET_H, searchW, WIDGET_H,
-                Component.translatable("gui.instruction_ae.button.instruction_memory_card.search")
+                Component.translatable("gui.instruction_ae.button.memory_card.search")
         );
         searchBox.setResponder(
                 text -> {
@@ -110,14 +109,14 @@ public class InstructionMemoryCardScreen extends Screen {
         );
 
         addLabelButton = Button.builder(
-                Component.translatable("gui.instruction_ae.button.instruction_memory_card.add"),
+                Component.translatable("gui.instruction_ae.button.memory_card.add"),
                 (b) -> {
                     addSetLabelAndQuit();
                 }
         ).bounds(panelX + GAP + searchW, panelY + WIDGET_H, addW, WIDGET_H).build();
 
         nextPageButton = Button.builder(
-                Component.translatable("gui.instruction_ae.button.instruction_memory_card.next"),
+                Component.translatable("gui.instruction_ae.button.memory_card.next"),
                 (b) -> {
                     page = Mth.clamp(page + 1, 1, maxPage);
                     rebuildLabelList(listTop, labelTags, capacity);
@@ -125,7 +124,7 @@ public class InstructionMemoryCardScreen extends Screen {
         ).bounds(panelX + panelW/3*2 - 2*GAP , listBottom , 60, WIDGET_H).build();
 
         previousPageButton = Button.builder(
-                Component.translatable("gui.instruction_ae.button.instruction_memory_card.prev"),
+                Component.translatable("gui.instruction_ae.button.memory_card.prev"),
                 (b) -> {
                     page = Mth.clamp(page - 1, 1, maxPage);
                     rebuildLabelList(listTop, labelTags, capacity);
@@ -189,7 +188,7 @@ public class InstructionMemoryCardScreen extends Screen {
             addRenderableWidget(labelButtons[i]);
 
             removeLabelButtons[i] = Button.builder(
-                    Component.translatable("gui.instruction_ae.button.instruction_memory_card.remove").withStyle(ChatFormatting.RED),
+                    Component.translatable("gui.instruction_ae.button.memory_card.remove").withStyle(ChatFormatting.RED),
                     (b) -> {
                         ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new ClearLabelPacket(label));
                         labelTags.remove(label);
@@ -204,8 +203,8 @@ public class InstructionMemoryCardScreen extends Screen {
             boolean navigate = !ClientNavigationManager.isNavigating() || !ClientNavigationManager.getCurrentLabel().equals(label);
             navigateButtons[i] = Button.builder(
                     navigate ?
-                            Component.translatable("gui.instruction_ae.button.instruction_memory_card.navigate"):
-                            Component.translatable("gui.instruction_ae.button.instruction_memory_card.cancel_navigation"),
+                            Component.translatable("gui.instruction_ae.button.memory_card.navigate"):
+                            Component.translatable("gui.instruction_ae.button.memory_card.cancel_navigation"),
                     (b) -> {
                         ClientNavigationManager.stop();
                         if (navigate) {
@@ -223,10 +222,10 @@ public class InstructionMemoryCardScreen extends Screen {
                                 if (navigate) {
                                     minecraft.player.displayClientMessage(Component.translatable("info.instruction_ae.navigating", label), true);
                                 }else {
-                                    minecraft.player.displayClientMessage(Component.translatable("gui.instruction_ae.button.instruction_memory_card.cancel_navigation"), true);
+                                    minecraft.player.displayClientMessage(Component.translatable("gui.instruction_ae.button.memory_card.cancel_navigation"), true);
 
                                     ItemStack hold = minecraft.player.getMainHandItem();
-                                    if(!hold.is(ModItems.INSTRUCTION_MEMORY_CARD.get())) return;
+                                    if(!hold.is(ModItems.MEMORY_CARD.get())) return;
                                     Set<String> keys = hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getAllKeys();
 
                                     for (String key : keys) {
@@ -259,13 +258,13 @@ public class InstructionMemoryCardScreen extends Screen {
 
         pGuiGraphics.drawString(
                 this.font,
-                Component.translatable("gui.instruction_ae.text.instruction_memory_card.label_now", tag.getString(TAG_KEY_LABEL_NOW)),
+                Component.translatable("gui.instruction_ae.text.memory_card.label_now", tag.getString(TAG_KEY_LABEL_NOW)),
                 panelX, panelY, 0xFFFFFFFF
         );
 
         pGuiGraphics.drawString(
                 this.font,
-                Component.translatable("gui.instruction_ae.text.instruction_memory_card.page", page, maxPage),
+                Component.translatable("gui.instruction_ae.text.memory_card.page", page, maxPage),
                 panelX + panelW/3 - GAP, panelY + panelH - ROW_H, 0xFFFFFFFF
         );
     }

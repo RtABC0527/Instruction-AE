@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
-import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -36,7 +36,7 @@ public final class ProgramRuntimeRegistry {
      *
      * @return the new runtime, or null on the client side
      */
-    public static ProgramRuntime register(InstructionLogisticsControllerBlockEntity blockEntity) {
+    public static ProgramRuntime register(LogisticsControllerBlockEntity blockEntity) {
         if (!(blockEntity.getLevel() instanceof ServerLevel level)) {
             return null;
         }
@@ -57,7 +57,7 @@ public final class ProgramRuntimeRegistry {
     }
 
     /** Removes the runtime only when it still belongs to this block entity instance. */
-    public static void unregister(InstructionLogisticsControllerBlockEntity blockEntity) {
+    public static void unregister(LogisticsControllerBlockEntity blockEntity) {
         Level level = blockEntity.getLevel();
         if (level == null) {
             // setRemoved() can run after the level reference is gone; fall back to identity search.
@@ -84,7 +84,7 @@ public final class ProgramRuntimeRegistry {
         }
     }
 
-    private static void removeByInstance(InstructionLogisticsControllerBlockEntity blockEntity) {
+    private static void removeByInstance(LogisticsControllerBlockEntity blockEntity) {
         Iterator<Map.Entry<ResourceKey<Level>, Map<BlockPos, ProgramRuntime>>> dimensions =
                 BY_DIMENSION.entrySet().iterator();
 

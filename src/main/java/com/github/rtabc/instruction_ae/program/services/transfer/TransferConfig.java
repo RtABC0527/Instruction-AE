@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
  * Transfer parameters built by scripts (mutable builder).
  *
  * <p>Planning and execution work on its snapshot {@link TransferOptions}; editing this object
- * afterwards does not affect a transfer that was already submitted.</p>
+ * afterward does not affect a transfer that was already submitted.</p>
  */
 public final class TransferConfig {
     @HostAccess.Export public long getBatchMax() {

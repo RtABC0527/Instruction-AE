@@ -16,7 +16,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
 
     @Override
     protected void generate() {
-            dropSelf(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get());
+            dropSelf(ModBlocks.LOGISTICS_CONTROLLER.get());
     }
 
     @Override

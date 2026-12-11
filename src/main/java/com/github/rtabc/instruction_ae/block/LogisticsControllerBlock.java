@@ -1,7 +1,7 @@
 package com.github.rtabc.instruction_ae.block;
 
 import appeng.api.upgrades.IUpgradeInventory;
-import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -12,8 +12,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.items.ItemStackHandler;
@@ -22,34 +20,23 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class InstructionLogisticsControllerBlock extends Block implements EntityBlock {
-    private static final Logger log = LoggerFactory.getLogger(InstructionLogisticsControllerBlock.class);
+public class LogisticsControllerBlock extends Block implements EntityBlock {
+    private static final Logger log = LoggerFactory.getLogger(LogisticsControllerBlock.class);
 
-    public InstructionLogisticsControllerBlock(Properties pProperties) {
+    public LogisticsControllerBlock(Properties pProperties) {
         super(pProperties);
     }
 
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pPos, @NotNull BlockState pState) {
-        return new InstructionLogisticsControllerBlockEntity(pPos,pState);
-    }
-
-    /**
-     * No block entity ticker on purpose: execution is driven by
-     * {@code com.github.rtabc.instruction_ae.program.runtime.ProgramScheduler}.
-     * Returning one here would give the controller two competing time sources.
-     */
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        return null;
+        return new LogisticsControllerBlockEntity(pPos,pState);
     }
 
     @Override
     @NotNull
     public InteractionResult use(@NotNull BlockState pState, Level pLevel, @NotNull BlockPos pPos, @NotNull Player pPlayer, @NotNull InteractionHand pHand, @NotNull BlockHitResult pHit) {
         if (!pLevel.isClientSide()){
-            if (pLevel.getBlockEntity(pPos) instanceof InstructionLogisticsControllerBlockEntity host){
+            if (pLevel.getBlockEntity(pPos) instanceof LogisticsControllerBlockEntity host){
                 host.openMenu(pPlayer);
             }
         }
@@ -63,7 +50,7 @@ public class InstructionLogisticsControllerBlock extends Block implements Entity
         if(!(pPlacer instanceof Player)) return;
 
         BlockEntity be = pLevel.getBlockEntity(pPos);
-        if(be instanceof InstructionLogisticsControllerBlockEntity controllerBlockEntity){
+        if(be instanceof LogisticsControllerBlockEntity controllerBlockEntity){
             controllerBlockEntity.setOwnerPlayer((Player) pPlacer);
         }
     }
@@ -72,7 +59,7 @@ public class InstructionLogisticsControllerBlock extends Block implements Entity
     public void playerWillDestroy(Level pLevel, @NotNull BlockPos pPos, @NotNull BlockState pState, @NotNull Player pPlayer) {
         if(!pLevel.isClientSide() && !pPlayer.isCreative()) {
             BlockEntity be = pLevel.getBlockEntity(pPos);
-            if(be instanceof InstructionLogisticsControllerBlockEntity controller){
+            if(be instanceof LogisticsControllerBlockEntity controller){
                 ItemStackHandler handler = controller.getItemHandler();
                 for (int i = 0; i < handler.getSlots(); i++) {
                     ItemStack stack = handler.getStackInSlot(i);

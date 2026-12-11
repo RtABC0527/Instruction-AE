@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased] — 2026-12-11（缩短注册 id 与类名）
+
+### Breaking Changes
+
+- 注册 id 变更，**旧存档里的方块与物品会变成未知方块/物品**：
+  - 方块 `instruction_ae:instruction_logistics_controller` → `instruction_ae:logistics_controller`
+  - 方块实体 `instruction_logistics_controller_block_entity` → `logistics_controller_block_entity`
+  - 物品 `instruction_memory` → `memory`、`instruction_memory_card` → `memory_card`
+  - 菜单 `instruction_logistics_controller_menu` → `logistics_controller_menu`
+- 资源路径同步：方块模型 `models/block/logistics_controller.json`（贴图引用改成 `block/logistics_controller/*`）、
+  界面背景 `guis/logistics_controller.png`、AE2 界面描述 `screens/logistics_controller.json`、指南页。
+- 翻译 key 同步：`gui.instruction_ae.*.logistics_controller.*`、`*.memory_card.*`、`error.instruction_ae.no_memory`。
+
+### Changed
+
+- 类名缩短：`InstructionLogisticsControllerBlock(Entity)` → `LogisticsControllerBlock(Entity)`、
+  `InstructionMemoryCard` → `MemoryCard`、`InstructionLogisticsControllerMenu` → `LogisticsControllerMenu`、
+  `InstructionLogisticsControllerScreen` / `InstructionMemoryCardScreen` → `LogisticsControllerScreen` / `MemoryCardScreen`。
+- 注册字段同步：`ModItems.MEMORY` / `MEMORY_CARD`、`ModBlocks.LOGISTICS_CONTROLLER`、
+  `ModBlockEntities.LOGISTICS_CONTROLLER_BLOCK_ENTITY`、`ModMenus.LOGISTICS_CONTROLLER_MENU`。
+- 菜单类型 id 同步为 `logistics_controller`。
+
+### Notes
+
+- 方块模型里的贴图路径与菜单 id 是最容易漏的两处：前者漏了是紫黑格，后者漏了是开不了界面。
+- 旧世界不会自动迁移，开发期建议新建世界验证。
+
+---
+
 ## [Unreleased] — 2026-12-11（动态订阅）
 
 ### Changed
@@ -52,7 +81,7 @@
 ### Changed
 
 - 控制器方块不再提供 `BlockEntityTicker`（`getTicker` 返回 `null`），执行权只归 `ProgramScheduler`。
-- `InstructionLogisticsControllerBlockEntity`：删除静态 `tick` 与 `cachedProgramExecutor`，
+- `LogisticsControllerBlockEntity`：删除静态 `tick` 与 `cachedProgramExecutor`，
   新增 `isProgramValid()` / `getProgramRevision()` / `isGridActive()` / `getBudget()`；
   `onLoad` 注册 runtime，`setRemoved` / `onChunkUnloaded` 注销并关闭会话。
 - 每次 dispatch 前 `budget.reset()`；预算数值未变（`10 + 速度卡` ms、`200 + 10×速度卡` 次操作）。
@@ -145,7 +174,7 @@
   而不是让整次转移失败。
 - **执行语义**：失败即停（fail-fast），单个 `Move` 内 `extract` 必配 `insert`，插不进去则尽量塞回源。
 - **`InstructionAE`**：资源传输注册改为 `ResourceType → 工厂`（`ItemBlockPort::open` 等）。
-- **`InstructionLogisticsControllerBlockEntity.setLabels`**：返回值 `void` → `boolean`，
+- **`LogisticsControllerBlockEntity.setLabels`**：返回值 `void` → `boolean`，
   只接受非空标签条目，全空时拒绝并保留原有数据。
 - **代码风格**：新增/修改的注释与 Javadoc 统一为英文；`insert0`/`extract0` 重命名为 `rawInsert`/`rawExtract`。
 
@@ -173,7 +202,7 @@
 - 脚本里调用 `cfg.totalMax(...)`、`cfg.totalMin(...)`、`cfg.batchMin(...)` 会抛 `TypeError`。
 - `transfer(..., null)` 由「Invalid transfer config」失败改为「使用默认配置」。
 - 配置对象出现未知键会抛异常（例如 `{ totalMax: 64 }`），不再静默忽略。
-- `InstructionLogisticsControllerBlockEntity.setLabels` 返回类型变更（Java 侧，唯一调用方已同步）。
+- `LogisticsControllerBlockEntity.setLabels` 返回类型变更（Java 侧，唯一调用方已同步）。
 
 ### Notes
 
@@ -339,10 +368,10 @@ StoragePort（ScriptBlock / ScriptMEStorage）
 | 2 | `WorldAPI.getBlocksByLabel` | "标签不存在""标签是空的""方块未加载"三种情况都返回空数组，脚本无法区分 |
 | 3 | `MEAPI` | ME 不能当端口用：`ScriptMEStorage` 实现了 `StoragePort` 却没暴露给脚本，ME 物流无法编写 |
 | 4 | `ProgramTextPacket` | 缺少 `packet.lang == null` 判断，未知语言 id 会导致 NPE |
-| 5 | `InstructionMemoryCardScreen` | 搜索用 `contains`、翻页用 `startsWith`，页数对不上；只认主手物品；`ClearLabelPacket` 无条件清空 `labelNow`，与服务端不一致 |
+| 5 | `MemoryCardScreen` | 搜索用 `contains`、翻页用 `startsWith`，页数对不上；只认主手物品；`ClearLabelPacket` 无条件清空 `labelNow`，与服务端不一致 |
 | 6 | `ProgramScheduler` / `ProgramRuntime` | 只有 `tick` 一个事件源，`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
 | 7 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
-| 8 | `InstructionLogisticsControllerBlockEntity` | 每次执行都 `setChanged()`，每秒把区块标脏一次 |
+| 8 | `LogisticsControllerBlockEntity` | 每次执行都 `setChanged()`，每秒把区块标脏一次 |
 | 9 | `ProgramEventLoop` | 空壳类，事件模型落地后已无用途，可以删 |
 | 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` 实际未使用，却仍是强制依赖；`ae2guide` 资源未注册；界面 json 里 `switch_sfml` 是死配置 |
 | 11 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言或保护；被别的线程碰到会直接崩 Graal |
@@ -376,7 +405,7 @@ StoragePort（ScriptBlock / ScriptMEStorage）
 | 搬运算法      | `transfer/TransferPlanner`、`transfer/TransferExecutor`                 |
 | 配置解析      | `transfer/TransferConfigs`、`transfer/TransferOptions`                  |
 | 端点实现      | `transfer/port/*`                                                      |
-| 标签怎么存     | `item/InstructionMemoryCard`、`blockentity/...BlockEntity#setLabels`    |
+| 标签怎么存     | `item/MemoryCard`、`blockentity/...BlockEntity#setLabels`    |
 | 程序怎么校验    | `blockentity/...BlockEntity#recompile`                                 |
 | 界面注册      | `client/setup/ClientSetup`、`assets/ae2/screens/*.json`                 |
 | 设计文档      | `docs/event-driven-architecture.md`、`docs/architecture-walkthrough.md` |

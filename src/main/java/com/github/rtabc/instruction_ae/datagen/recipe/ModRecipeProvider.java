@@ -1,6 +1,5 @@
 package com.github.rtabc.instruction_ae.datagen.recipe;
 
-import appeng.api.util.AECableType;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import com.github.rtabc.instruction_ae.InstructionAE;
@@ -21,7 +20,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(@NotNull Consumer<FinishedRecipe> pWriter) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get())
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.LOGISTICS_CONTROLLER.get())
                 .pattern("ABA")
                 .pattern("CDC")
                 .pattern("EEE")
@@ -33,7 +32,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .unlockedBy(getHasName(AEBlocks.CONTROLLER), has(AEBlocks.CONTROLLER))
                 .save(pWriter);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.INSTRUCTION_MEMORY.get(), 2)
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.MEMORY.get(), 2)
                 .pattern("  A")
                 .pattern(" B ")
                 .pattern("A  ")
@@ -42,20 +41,20 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .unlockedBy(getHasName(AEBlocks.CONTROLLER), has(AEBlocks.CONTROLLER))
                 .save(pWriter);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.INSTRUCTION_MEMORY.get(), 1)
-                .requires(ModItems.INSTRUCTION_MEMORY.get(), 1)
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.MEMORY.get(), 1)
+                .requires(ModItems.MEMORY.get(), 1)
                 .unlockedBy(getHasName(AEBlocks.CONTROLLER), has(AEBlocks.CONTROLLER))
-                .save(pWriter, ResourceLocation.fromNamespaceAndPath(InstructionAE.MODID, "clear_nbt/instruction_memory"));
+                .save(pWriter, ResourceLocation.fromNamespaceAndPath(InstructionAE.MODID, "clear_nbt/memory"));
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.INSTRUCTION_MEMORY_CARD.get(), 1)
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.MEMORY_CARD.get(), 1)
                 .requires(AEItems.MEMORY_CARD, 1)
                 .requires(AEItems.ENGINEERING_PROCESSOR, 2)
                 .unlockedBy(getHasName(AEBlocks.CONTROLLER), has(AEBlocks.CONTROLLER))
                 .save(pWriter);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.INSTRUCTION_MEMORY_CARD.get(), 1)
-                .requires(ModItems.INSTRUCTION_MEMORY_CARD.get(), 1)
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.MEMORY_CARD.get(), 1)
+                .requires(ModItems.MEMORY_CARD.get(), 1)
                 .unlockedBy(getHasName(AEBlocks.CONTROLLER), has(AEBlocks.CONTROLLER))
-                .save(pWriter, ResourceLocation.fromNamespaceAndPath(InstructionAE.MODID, "clear_nbt/instruction_memory_card"));
+                .save(pWriter, ResourceLocation.fromNamespaceAndPath(InstructionAE.MODID, "clear_nbt/memory_card"));
     }
 }

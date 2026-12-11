@@ -4,13 +4,13 @@
     "common/player_inventory.json"
   ],
   "background": {
-    "texture": "guis/instruction_logistics_controller.png",
+    "texture": "guis/logistics_controller.png",
     "srcRect": [0, 0, 176, 166]
   },
   "text": {
     "dialog_title": {
       "text": {
-        "translate": "gui.instruction_ae.title.instruction_logistics_controller.manage_page"
+        "translate": "gui.instruction_ae.title.logistics_controller.manage_page"
       },
       "position": {
         "left": 8,

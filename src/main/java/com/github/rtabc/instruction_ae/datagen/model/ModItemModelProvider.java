@@ -13,7 +13,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
-        basicItem(ModItems.INSTRUCTION_MEMORY.get());
-        basicItem(ModItems.INSTRUCTION_MEMORY_CARD.get());
+        basicItem(ModItems.MEMORY.get());
+        basicItem(ModItems.MEMORY_CARD.get());
     }
 }

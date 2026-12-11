@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
-import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
 import com.github.rtabc.instruction_ae.program.event.EventQueue;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
@@ -33,7 +33,7 @@ public final class ProgramRuntime implements ProgramEventSink {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramRuntime.class);
 
-    private final InstructionLogisticsControllerBlockEntity blockEntity;
+    private final LogisticsControllerBlockEntity blockEntity;
     private final int phase;
     private final EventQueue queue = new EventQueue();
     private long sequence;
@@ -50,12 +50,12 @@ public final class ProgramRuntime implements ProgramEventSink {
      */
     private Set<String> subscribedTopics = Set.of(ProgramTickEvent.TOPIC);
 
-    ProgramRuntime(InstructionLogisticsControllerBlockEntity blockEntity) {
+    ProgramRuntime(LogisticsControllerBlockEntity blockEntity) {
         this.blockEntity = blockEntity;
         this.phase = TickSchedule.phaseOf(blockEntity.getBlockPos().hashCode());
     }
 
-    public InstructionLogisticsControllerBlockEntity blockEntity() {
+    public LogisticsControllerBlockEntity blockEntity() {
         return blockEntity;
     }
 

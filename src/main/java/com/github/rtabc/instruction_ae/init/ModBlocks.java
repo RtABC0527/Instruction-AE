@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.init;
 
-import com.github.rtabc.instruction_ae.block.InstructionLogisticsControllerBlock;
+import com.github.rtabc.instruction_ae.block.LogisticsControllerBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -31,9 +31,9 @@ public class ModBlocks {
         return registryBlock;
     }
 
-    public static final RegistryObject<Block> INSTRUCTION_LOGISTICS_CONTROLLER = registerBlock(
-            "instruction_logistics_controller",
-            () -> new InstructionLogisticsControllerBlock(
+    public static final RegistryObject<Block> LOGISTICS_CONTROLLER = registerBlock(
+            "logistics_controller",
+            () -> new LogisticsControllerBlock(
                     BlockBehaviour.Properties.of()
                             .strength(4.0F,60.0F)
             )

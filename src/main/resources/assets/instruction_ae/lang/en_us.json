@@ -1,30 +1,29 @@
 {
-  "item.instruction_ae.instruction_memory": "Instruction Memory",
-  "item.instruction_ae.instruction_memory_card": "Instruction Memory Card",
+  "item.instruction_ae.memory": "Instruction Memory",
+  "item.instruction_ae.memory_card": "Instruction Memory Card",
 
-  "block.instruction_ae.instruction_logistics_controller": "Instruction Logistics Controller",
+  "block.instruction_ae.logistics_controller": "Instruction Logistics Controller",
 
   "itemGroup.instruction_ae_tab": "Instruction Applied Energistics",
 
-  "gui.instruction_ae.title.instruction_logistics_controller.manage_page": "Instruction Logistics Controller:Manage Page",
-  "gui.instruction_ae.button.instruction_logistics_controller.switch_sfml": "Switch to sfml programming page",
-  "gui.instruction_ae.button.instruction_logistics_controller.switch_JavaScript": "Switch to JavaScript programming page",
+  "gui.instruction_ae.title.logistics_controller.manage_page": "Instruction Logistics Controller:Manage Page",
+  "gui.instruction_ae.button.logistics_controller.switch_JavaScript": "Switch to JavaScript programming page",
 
-  "gui.instruction_ae.title.instruction_logistics_controller.program": "Instruction Logistics Controller:Programming Page",
-  "gui.instruction_ae.button.instruction_logistics_controller.save_program": "Save & Quit",
-  "gui.instruction_ae.multiline_editbox.instruction_logistics_controller.programming": "Start programming...",
+  "gui.instruction_ae.title.logistics_controller.program": "Instruction Logistics Controller:Programming Page",
+  "gui.instruction_ae.button.logistics_controller.save_program": "Save & Quit",
+  "gui.instruction_ae.multiline_editbox.logistics_controller.programming": "Start programming...",
 
-  "gui.instruction_ae.text.instruction_memory_card.label_now": "Label now: %s",
-  "gui.instruction_ae.button.instruction_memory_card.search": "Search label...",
-  "gui.instruction_ae.button.instruction_memory_card.add": "Add",
-  "gui.instruction_ae.button.instruction_memory_card.remove": "Remove",
-  "gui.instruction_ae.button.instruction_memory_card.navigate": "Navigate",
-  "gui.instruction_ae.button.instruction_memory_card.cancel_navigation": "Cancel navigation",
-  "gui.instruction_ae.button.instruction_memory_card.next": "Next Page",
-  "gui.instruction_ae.button.instruction_memory_card.prev": "Prev Page",
-  "gui.instruction_ae.text.instruction_memory_card.page": "Page:%d/%d",
+  "gui.instruction_ae.text.memory_card.label_now": "Label now: %s",
+  "gui.instruction_ae.button.memory_card.search": "Search label...",
+  "gui.instruction_ae.button.memory_card.add": "Add",
+  "gui.instruction_ae.button.memory_card.remove": "Remove",
+  "gui.instruction_ae.button.memory_card.navigate": "Navigate",
+  "gui.instruction_ae.button.memory_card.cancel_navigation": "Cancel navigation",
+  "gui.instruction_ae.button.memory_card.next": "Next Page",
+  "gui.instruction_ae.button.memory_card.prev": "Prev Page",
+  "gui.instruction_ae.text.memory_card.page": "Page:%d/%d",
 
-  "error.instruction_ae.no_instruction_memory": "Lack of instruction memory, please place it in",
+  "error.instruction_ae.no_memory": "Lack of instruction memory, please place it in",
 
   "warn.instruction_ae.incorrect_lang": "You're trying to open programming page with incorrect language. It should be %s.",
   "warn.instruction_ae.program_text_too_long": "Program text is too long to save",

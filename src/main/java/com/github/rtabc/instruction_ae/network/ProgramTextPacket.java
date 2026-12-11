@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.network;
 
-import com.github.rtabc.instruction_ae.blockentity.InstructionLogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramLangRegistries;
 import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
 import net.minecraft.core.BlockPos;
@@ -14,7 +14,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-import static com.github.rtabc.instruction_ae.item.InstructionMemoryCard.setProgramText;
+import static com.github.rtabc.instruction_ae.item.MemoryCard.setProgramText;
 
 public class ProgramTextPacket {
     private final BlockPos pos;
@@ -53,19 +53,19 @@ public class ProgramTextPacket {
             BlockEntity be = level.getBlockEntity(packet.pos);
 
 
-            if (be instanceof InstructionLogisticsControllerBlockEntity instructionLogisticsControllerBlockEntity){
-                ItemStack stack = instructionLogisticsControllerBlockEntity
+            if (be instanceof LogisticsControllerBlockEntity logisticsControllerBlockEntity){
+                ItemStack stack = logisticsControllerBlockEntity
                         .getItemHandler()
                         .getStackInSlot(0);
                 if (!stack.isEmpty()){
                     setProgramText(stack, packet.programText, packet.lang);
-                    instructionLogisticsControllerBlockEntity
+                    logisticsControllerBlockEntity
                             .getItemHandler()
                             .setStackInSlot(0,stack);
 
                     //update
-                    instructionLogisticsControllerBlockEntity.setChanged();
-                    BlockState state = instructionLogisticsControllerBlockEntity.getBlockState();
+                    logisticsControllerBlockEntity.setChanged();
+                    BlockState state = logisticsControllerBlockEntity.getBlockState();
                     level.sendBlockUpdated(packet.pos, state, state, 3);
                 }
             }

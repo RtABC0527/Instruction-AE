@@ -18,12 +18,12 @@ public class ModCreativeModeTabs {
             CREATIVE_MODE_TAB.register(
                     "instruction_ae",
                     () -> CreativeModeTab.builder()
-                            .icon(() -> new ItemStack(ModItems.INSTRUCTION_MEMORY.get()))
+                            .icon(() -> new ItemStack(ModItems.MEMORY.get()))
                             .title(Component.translatable("itemGroup.instruction_ae_tab"))
                             .displayItems(((pParameters, pOutput) -> {
-                                pOutput.accept(ModItems.INSTRUCTION_MEMORY.get());
-                                pOutput.accept(ModItems.INSTRUCTION_MEMORY_CARD.get());
-                                pOutput.accept(ModBlocks.INSTRUCTION_LOGISTICS_CONTROLLER.get());
+                                pOutput.accept(ModItems.MEMORY.get());
+                                pOutput.accept(ModItems.MEMORY_CARD.get());
+                                pOutput.accept(ModBlocks.LOGISTICS_CONTROLLER.get());
                             }))
                             .build()
             );

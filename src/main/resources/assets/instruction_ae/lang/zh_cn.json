@@ -1,30 +1,29 @@
 {
-  "item.instruction_ae.instruction_memory": "指令内存",
-  "item.instruction_ae.instruction_memory_card": "指令内存卡",
+  "item.instruction_ae.memory": "指令内存",
+  "item.instruction_ae.memory_card": "指令内存卡",
 
-  "block.instruction_ae.instruction_logistics_controller": "指令物流控制器",
+  "block.instruction_ae.logistics_controller": "指令物流控制器",
 
   "itemGroup.instruction_ae_tab": "指令能源学",
 
-  "gui.instruction_ae.title.instruction_logistics_controller.manage_page": "指令物流控制器：管理页面",
-  "gui.instruction_ae.button.instruction_logistics_controller.switch_sfml": "切换至 SFML 编程页面",
-  "gui.instruction_ae.button.instruction_logistics_controller.switch_JavaScript": "切换至 JavaScript 编程页面",
+  "gui.instruction_ae.title.logistics_controller.manage_page": "指令物流控制器：管理页面",
+  "gui.instruction_ae.button.logistics_controller.switch_JavaScript": "切换至 JavaScript 编程页面",
 
-  "gui.instruction_ae.title.instruction_logistics_controller.program": "指令物流控制器：编程页面",
-  "gui.instruction_ae.button.instruction_logistics_controller.save_program": "保存并退出",
-  "gui.instruction_ae.multiline_editbox.instruction_logistics_controller.programming": "开始编程……",
+  "gui.instruction_ae.title.logistics_controller.program": "指令物流控制器：编程页面",
+  "gui.instruction_ae.button.logistics_controller.save_program": "保存并退出",
+  "gui.instruction_ae.multiline_editbox.logistics_controller.programming": "开始编程……",
 
-  "gui.instruction_ae.text.instruction_memory_card.label_now": "当前标签：%s",
-  "gui.instruction_ae.button.instruction_memory_card.search": "搜索标签……",
-  "gui.instruction_ae.button.instruction_memory_card.add": "添加",
-  "gui.instruction_ae.button.instruction_memory_card.remove": "删除",
-  "gui.instruction_ae.button.instruction_memory_card.navigate": "定位",
-  "gui.instruction_ae.button.instruction_memory_card.cancel_navigation": "取消定位",
-  "gui.instruction_ae.button.instruction_memory_card.next": "下一页",
-  "gui.instruction_ae.button.instruction_memory_card.prev": "上一页",
-  "gui.instruction_ae.text.instruction_memory_card.page": "第 %d/%d 页",
+  "gui.instruction_ae.text.memory_card.label_now": "当前标签：%s",
+  "gui.instruction_ae.button.memory_card.search": "搜索标签……",
+  "gui.instruction_ae.button.memory_card.add": "添加",
+  "gui.instruction_ae.button.memory_card.remove": "删除",
+  "gui.instruction_ae.button.memory_card.navigate": "定位",
+  "gui.instruction_ae.button.memory_card.cancel_navigation": "取消定位",
+  "gui.instruction_ae.button.memory_card.next": "下一页",
+  "gui.instruction_ae.button.memory_card.prev": "上一页",
+  "gui.instruction_ae.text.memory_card.page": "第 %d/%d 页",
 
-  "error.instruction_ae.no_instruction_memory": "缺少指令内存，请插入",
+  "error.instruction_ae.no_memory": "缺少指令内存，请插入",
 
   "warn.instruction_ae.incorrect_lang": "你正试图以错误的语言打开编程页面，应为 %s。",
 
