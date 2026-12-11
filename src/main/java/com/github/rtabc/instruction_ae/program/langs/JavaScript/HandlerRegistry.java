@@ -48,26 +48,14 @@ public final class HandlerRegistry {
     }
 
     /** Snapshot of the handlers that should run for this event, in registration order. */
-    public List<Handler> matching(String topic, long gameTime) {
+    public List<Handler> matching(String topic) {
         List<Handler> matched = new ArrayList<>();
         for (Handler handler : handlers) {
-            if (handler.topic.equals(topic) && isDue(handler.intervalTicks, gameTime)) {
+            if (handler.topic.equals(topic) && handler.shouldFire()) {
                 matched.add(handler);
             }
         }
         return matched;
-    }
-
-    /**
-     * Interval filter: 0 fires on every event, otherwise the handler fires when the game time
-     * is a multiple of the interval. Using game time (not a per-handler counter) keeps it
-     * predictable across pauses.
-     */
-    public static boolean isDue(int intervalTicks, long gameTime) {
-        if (intervalTicks <= 0) {
-            return true;
-        }
-        return gameTime % intervalTicks == 0;
     }
 
     /** One registration, also used as the opaque handle returned to the script for {@code API.off}. */
@@ -77,6 +65,7 @@ public final class HandlerRegistry {
         private final int intervalTicks;
         private final Value function;
         private final boolean once;
+        private long seen;
 
         private Handler(String topic, int intervalTicks, Value function, boolean once) {
             this.topic = topic;
@@ -95,6 +84,19 @@ public final class HandlerRegistry {
 
         public boolean isOnce() {
             return once;
+        }
+
+        /**
+         * Interval filter, counted in events rather than in game time.
+         *
+         * <p>Tick events for a controller only arrive on its phase slot, so filtering by
+         * {@code gameTime % n} would silently never fire for most controllers. Counting the
+         * events this handler actually receives has no such trap: interval 1 is every event,
+         * interval 2 is every second one.</p>
+         */
+        private boolean shouldFire() {
+            seen++;
+            return intervalTicks <= 0 || seen % intervalTicks == 0;
         }
     }
 }

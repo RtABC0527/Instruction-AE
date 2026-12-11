@@ -113,7 +113,7 @@ public final class JavaScriptSession implements ProgramSession {
         }
 
         try {
-            for (HandlerRegistry.Handler handler : registry.matching(event.topic(), event.gameTime())) {
+            for (HandlerRegistry.Handler handler : registry.matching(event.topic())) {
                 try {
                     handler.function().execute(payload);
                 } catch (PolyglotException e) {
