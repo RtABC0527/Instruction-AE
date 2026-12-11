@@ -1,9 +1,11 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramStopException;
+import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
 import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The {@code API} object scripts see.
@@ -13,6 +15,7 @@ import org.graalvm.polyglot.Value;
  * {@link HandlerRegistry}, which outlives these objects.</p>
  */
 public class API {
+    private static final Logger log = LoggerFactory.getLogger(API.class);
     private final ProgramContext ctx;
     private final HandlerRegistry registry;
 
@@ -40,6 +43,9 @@ public class API {
     public void stop(){
         throw new ProgramStopException("Script stopped");
     }
+
+    @HostAccess.Export
+    public void log(String message) {log.info(message);}//TODO Show it to player
 
     // --- event registration -------------------------------------------------
 
