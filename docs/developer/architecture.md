@@ -45,7 +45,7 @@ ServerTickEvent(END)
                                         └ handler → API.*
 
 API.IO.transfer
-  └ TransferConfigs.from(cfg) → TransferOptions.of
+  └ TransferConfigs.from(cfg) → 冻结的 TransferConfig 快照
       └ StoragePort.openPort ──PortCache──> ResourcePort
           └ TransferPlanner.plan   // all simulate calls, produces List<Move>
               └ TransferExecutor   // per Move: extract → insert, fail-fast
@@ -105,7 +105,7 @@ API.IO.transfer
 | `StoragePort` | Describes a location, never owns a handler |
 | `ScriptBlock` / `ScriptMEStorage` | Script handles for blocks and the ME network |
 | `ResourcePort` + `port/*` | The endpoints that do the real work; handler bound at creation |
-| `TransferConfig` / `TransferOptions` | Mutable builder / immutable snapshot |
+| `TransferConfig` | Mutable builder; `freeze()` returns the immutable snapshot used by planner/executor |
 | `TransferPlanner` / `TransferExecutor` | Plan with all simulate calls, then move per `Move` |
 | `TransferResult` | Status, amounts, lost amount, failure position, reason code |
 
@@ -181,7 +181,7 @@ ServerTickEvent(END)
                                         └ 处理器 → API.*
 
 API.IO.transfer
-  └ TransferConfigs.from(cfg) → TransferOptions.of
+  └ TransferConfigs.from(cfg) → 冻结的 TransferConfig 快照
       └ StoragePort.openPort ──PortCache──> ResourcePort
           └ TransferPlanner.plan   // 全部 simulate，产出 List<Move>
               └ TransferExecutor   // 逐 Move：extract → insert，失败即停
@@ -241,7 +241,7 @@ API.IO.transfer
 | `StoragePort` | 只描述位置，不持有 handler |
 | `ScriptBlock` / `ScriptMEStorage` | 方块与 ME 的脚本句柄 |
 | `ResourcePort` + `port/*` | 真正干活的端点，handler 在创建时绑定 |
-| `TransferConfig` / `TransferOptions` | 可变 builder / 不可变快照 |
+| `TransferConfig` | 可变 builder；`freeze()` 返回 planner/executor 使用的不可变快照 |
 | `TransferPlanner` / `TransferExecutor` | 先全量模拟出计划，再逐 Move 搬运 |
 | `TransferResult` | 状态、数量、丢失量、失败位置、原因码 |
 

@@ -5,7 +5,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Endpoint factory: resolves a block position and options into a {@link ResourcePort} that can
+ * Endpoint factory: resolves a block position and a config into a {@link ResourcePort} that can
  * be read and written repeatedly.
  *
  * <p>Returns {@code null} when the block or its capability is missing; the caller turns that
@@ -15,5 +15,5 @@ import org.jetbrains.annotations.Nullable;
 public interface ResourceTransfer {
 
     @Nullable
-    ResourcePort open(Level level, BlockPos pos, TransferOptions options);
+    ResourcePort open(Level level, BlockPos pos, TransferConfig config);
 }

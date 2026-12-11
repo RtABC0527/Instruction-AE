@@ -21,19 +21,19 @@ public final class PortCache {
     private final Map<Key, Optional<ResourcePort>> cache = new HashMap<>();
 
     @Nullable
-    public ResourcePort get(Level level, BlockPos pos, ResourceType type, TransferOptions options) {
-        Key key = new Key(pos.asLong(), type, options.insertSide(), options.extractSide());
-        return cache.computeIfAbsent(key, ignored -> Optional.ofNullable(open(level, pos, type, options)))
+    public ResourcePort get(Level level, BlockPos pos, ResourceType type, TransferConfig config) {
+        Key key = new Key(pos.asLong(), type, config.getInsertSide(), config.getExtractSide());
+        return cache.computeIfAbsent(key, ignored -> Optional.ofNullable(open(level, pos, type, config)))
                 .orElse(null);
     }
 
-    private static ResourcePort open(Level level, BlockPos pos, ResourceType type, TransferOptions options) {
+    private static ResourcePort open(Level level, BlockPos pos, ResourceType type, TransferConfig config) {
         ResourceTransfer factory = ResourceTransferRegistries.get(type);
         if (factory == null) {
             return null;
         }
         try {
-            return factory.open(level, pos, options);
+            return factory.open(level, pos, config);
         } catch (RuntimeException e) {
             return null;
         }

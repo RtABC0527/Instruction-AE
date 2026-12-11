@@ -9,6 +9,8 @@ import java.util.Map;
 /**
  * Builds a {@link TransferConfig} from whatever a script passes in.
  *
+ * <p>The returned config is always {@linkplain TransferConfig#freeze() frozen}.</p>
+ *
  * <p>GraalJS maps a JavaScript object literal to a {@link Map}, so scripts can write
  * {@code API.IO.transfer(a, b, stack, { batchMax: 8 }) } instead of chaining builder calls.
  * A {@link TransferConfig} is still accepted for the old style.</p>
@@ -27,13 +29,14 @@ public final class TransferConfigs {
 
     public static TransferConfig from(Object raw) {
         if (raw == null) {
-            return new TransferConfig();
+            return new TransferConfig().freeze();
         }
         if (raw instanceof TransferConfig config) {
-            return config;
+            // Freeze a copy: the script keeps its mutable builder, the transfer keeps a snapshot.
+            return config.freeze();
         }
         if (raw instanceof Map<?, ?> map) {
-            return fromMap(map);
+            return fromMap(map).freeze();
         }
         throw new IllegalArgumentException(
                 "transfer config must be an object with keys " + KNOWN_KEYS

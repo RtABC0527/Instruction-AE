@@ -25,7 +25,7 @@ public final class TransferPlanner {
     public static TransferPlan plan(ResourceStack want,
                                     List<ResourcePort> sources,
                                     List<ResourcePort> targets,
-                                    TransferOptions options,
+                                    TransferConfig config,
                                     ProgramExecutionBudget budget,
                                     Random random) {
         if (want == null || want.isEmpty() || sources.isEmpty() || targets.isEmpty()) {
@@ -38,17 +38,17 @@ public final class TransferPlanner {
         List<TransferPlan.Move> moves = new ArrayList<>();
         long planned = 0;
 
-        List<ResourcePort> targetOrder = ordered(targets, options.strategy(), random);
+        List<ResourcePort> targetOrder = ordered(targets, config.getStrategy(), random);
         for (int i = 0; i < targetOrder.size() && planned < total; i++) {
             if (moves.size() >= maxMoves || budget.remainingMillis() <= 0) {
                 break;
             }
-            long share = share(options.strategy(), total - planned, targetOrder.size() - i);
+            long share = share(config.getStrategy(), total - planned, targetOrder.size() - i);
             if (share <= 0) {
                 continue;
             }
             planned += pull(want, sources, targetOrder.get(i), share,
-                    options, budget, random, moves, maxMoves);
+                    config, budget, random, moves, maxMoves);
         }
 
         return new TransferPlan(List.copyOf(moves), planned);
@@ -61,38 +61,38 @@ public final class TransferPlanner {
                              List<ResourcePort> sources,
                              ResourcePort target,
                              long wantAmount,
-                             TransferOptions options,
+                             TransferConfig config,
                              ProgramExecutionBudget budget,
                              Random random,
                              List<TransferPlan.Move> moves,
                              long maxMoves) {
         long moved = 0;
-        List<ResourcePort> sourceOrder = ordered(sources, options.strategy(), random);
+        List<ResourcePort> sourceOrder = ordered(sources, config.getStrategy(), random);
 
         for (int i = 0; i < sourceOrder.size() && moved < wantAmount; i++) {
             if (moves.size() >= maxMoves || budget.remainingMillis() <= 0) {
                 return moved;
             }
 
-            long share = share(options.strategy(), wantAmount - moved, sourceOrder.size() - i);
+            long share = share(config.getStrategy(), wantAmount - moved, sourceOrder.size() - i);
             if (share <= 0) {
                 continue;
             }
 
             ResourcePort source = sourceOrder.get(i);
 
-            long canGive = source.simulateExtract(want.withAmount(share), options);
+            long canGive = source.simulateExtract(want.withAmount(share), config);
             if (canGive <= 0) {
                 continue;
             }
             long probe = Math.min(share, canGive);
-            long canTake = target.simulateInsert(want.withAmount(probe), options);
+            long canTake = target.simulateInsert(want.withAmount(probe), config);
             long feasible = Math.min(probe, canTake);
             if (feasible <= 0) {
                 continue;
             }
 
-            long batchMax = options.effectiveBatchMax(feasible);
+            long batchMax = config.effectiveBatchMax(feasible);
             long left = feasible;
             while (left > 0 && moves.size() < maxMoves) {
                 long batch = Math.min(batchMax, left);

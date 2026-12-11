@@ -10,7 +10,7 @@ import com.github.rtabc.instruction_ae.program.services.resource.resource.Resour
 import com.github.rtabc.instruction_ae.program.services.storage.StoragePort;
 import com.github.rtabc.instruction_ae.program.services.transfer.PortCache;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import com.github.rtabc.instruction_ae.program.services.transfer.port.MEStoragePort;
 import net.minecraft.world.level.Level;
 import org.graalvm.polyglot.HostAccess;
@@ -78,7 +78,7 @@ public class ScriptMEStorage implements StoragePort {
 
     @Override
     public Optional<ResourcePort> openPort(Level level, ResourceType type,
-                                           TransferOptions options, PortCache cache) {
+                                           TransferConfig config, PortCache cache) {
         return Optional.of(new MEStoragePort(storage));
     }
 

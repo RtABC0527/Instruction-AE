@@ -19,11 +19,10 @@ public final class TransferExecutor {
 
     public static TransferResult execute(TransferPlan plan,
                                          ResourceStack want,
-                                         TransferOptions options,
-                                         ProgramExecutionBudget budget,
-                                         TransferConfig cfg) {
+                                         TransferConfig config,
+                                         ProgramExecutionBudget budget) {
         if (plan == null || plan.isEmpty()) {
-            return build(cfg, want, TransferResult.Status.FAILED, 0L, 0L, -1,
+            return build(config, want, TransferResult.Status.FAILED, 0L, 0L, -1,
                     TransferResult.FailureReason.NO_MOVES);
         }
 
@@ -33,37 +32,37 @@ public final class TransferExecutor {
 
         for (int i = 0; i < moves.size(); i++) {
             if (budget.remainingOperations() <= 0 || budget.remainingMillis() <= 0) {
-                return build(cfg, want, TransferResult.Status.CANCELLED, moved, lost, i,
+                return build(config, want, TransferResult.Status.CANCELLED, moved, lost, i,
                         TransferResult.FailureReason.BUDGET);
             }
             budget.consumeOperation();
 
             TransferPlan.Move move = moves.get(i);
 
-            long got = move.from().extract(want.withAmount(move.amount()), options);
+            long got = move.from().extract(want.withAmount(move.amount()), config);
             if (got <= 0) {
-                return stop(cfg, want, moved, plan.planned(), lost, i,
+                return stop(config, want, moved, plan.planned(), lost, i,
                         TransferResult.FailureReason.SRC_EMPTY);
             }
 
-            long put = move.to().insert(want.withAmount(got), options);
+            long put = move.to().insert(want.withAmount(got), config);
             moved += put;
 
             if (put < got) {
                 long excess = got - put;
                 long rollback = 0L;
                 try {
-                    rollback = move.from().insert(want.withAmount(excess), options);
+                    rollback = move.from().insert(want.withAmount(excess), config);
                 } catch (RuntimeException ignored) {
                     // A failed rollback is handled as a loss and counted below.
                 }
                 lost += Math.max(0L, excess - rollback);
-                return stop(cfg, want, moved, plan.planned(), lost, i,
+                return stop(config, want, moved, plan.planned(), lost, i,
                         TransferResult.FailureReason.ROLLBACK);
             }
         }
 
-        return stop(cfg, want, moved, plan.planned(), lost, -1,
+        return stop(config, want, moved, plan.planned(), lost, -1,
                 TransferResult.FailureReason.NONE);
     }
 
@@ -81,15 +80,15 @@ public final class TransferExecutor {
             TransferResult.FailureReason why = reason == TransferResult.FailureReason.NONE
                     ? TransferResult.FailureReason.NO_MOVES
                     : reason;
-            return build(cfg, want, TransferResult.Status.FAILED, 0L, lost, failedAt, why);
+            return build(config, want, TransferResult.Status.FAILED, 0L, lost, failedAt, why);
         }
 
         if (reason == TransferResult.FailureReason.NONE && moved >= planned) {
-            return build(cfg, want, TransferResult.Status.SUCCESS, moved, 0L, -1,
+            return build(config, want, TransferResult.Status.SUCCESS, moved, 0L, -1,
                     TransferResult.FailureReason.NONE);
         }
 
-        return build(cfg, want, TransferResult.Status.PARTIAL, moved, lost, failedAt, reason);
+        return build(config, want, TransferResult.Status.PARTIAL, moved, lost, failedAt, reason);
     }
 
     private static TransferResult build(TransferConfig cfg,

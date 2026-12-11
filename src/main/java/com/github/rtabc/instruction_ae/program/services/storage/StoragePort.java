@@ -3,7 +3,7 @@ package com.github.rtabc.instruction_ae.program.services.storage;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceType;
 import com.github.rtabc.instruction_ae.program.services.transfer.PortCache;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import net.minecraft.world.level.Level;
 
 import java.util.Optional;
@@ -23,5 +23,5 @@ public interface StoragePort {
      *
      * @return {@link Optional#empty()} when the endpoint does not support this resource
      */
-    Optional<ResourcePort> openPort(Level level, ResourceType type, TransferOptions options, PortCache cache);
+    Optional<ResourcePort> openPort(Level level, ResourceType type, TransferConfig config, PortCache cache);
 }

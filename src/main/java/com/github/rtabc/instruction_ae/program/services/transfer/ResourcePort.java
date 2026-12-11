@@ -15,11 +15,11 @@ public interface ResourcePort {
 
     String describe();
 
-    long insert(ResourceStack stack, TransferOptions options);
+    long insert(ResourceStack stack, TransferConfig config);
 
-    long extract(ResourceStack stack, TransferOptions options);
+    long extract(ResourceStack stack, TransferConfig config);
 
-    long simulateInsert(ResourceStack stack, TransferOptions options);
+    long simulateInsert(ResourceStack stack, TransferConfig config);
 
-    long simulateExtract(ResourceStack stack, TransferOptions options);
+    long simulateExtract(ResourceStack stack, TransferConfig config);
 }

@@ -3,7 +3,7 @@ package com.github.rtabc.instruction_ae.program.services.transfer.port;
 import com.github.rtabc.instruction_ae.program.services.resource.energy.EnergyResourceKey;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,7 +27,7 @@ public final class EnergyBlockPort implements ResourcePort {
     }
 
     @Nullable
-    public static EnergyBlockPort open(Level level, BlockPos pos, TransferOptions options) {
+    public static EnergyBlockPort open(Level level, BlockPos pos, TransferConfig config) {
         if (!level.isLoaded(pos)) {
             return null;
         }
@@ -36,11 +36,11 @@ public final class EnergyBlockPort implements ResourcePort {
             return null;
         }
 
-        IEnergyStorage insert = be.getCapability(ForgeCapabilities.ENERGY, options.insertSide())
+        IEnergyStorage insert = be.getCapability(ForgeCapabilities.ENERGY, config.getInsertSide())
                 .resolve().orElse(null);
-        IEnergyStorage extract = options.insertSide() == options.extractSide()
+        IEnergyStorage extract = config.getInsertSide() == config.getExtractSide()
                 ? insert
-                : be.getCapability(ForgeCapabilities.ENERGY, options.extractSide()).resolve().orElse(null);
+                : be.getCapability(ForgeCapabilities.ENERGY, config.getExtractSide()).resolve().orElse(null);
 
         if (insert == null && extract == null) {
             return null;
@@ -54,22 +54,22 @@ public final class EnergyBlockPort implements ResourcePort {
     }
 
     @Override
-    public long insert(ResourceStack stack, TransferOptions options) {
+    public long insert(ResourceStack stack, TransferConfig config) {
         return rawInsert(stack, false);
     }
 
     @Override
-    public long simulateInsert(ResourceStack stack, TransferOptions options) {
+    public long simulateInsert(ResourceStack stack, TransferConfig config) {
         return rawInsert(stack, true);
     }
 
     @Override
-    public long extract(ResourceStack stack, TransferOptions options) {
+    public long extract(ResourceStack stack, TransferConfig config) {
         return rawExtract(stack, false);
     }
 
     @Override
-    public long simulateExtract(ResourceStack stack, TransferOptions options) {
+    public long simulateExtract(ResourceStack stack, TransferConfig config) {
         return rawExtract(stack, true);
     }
 

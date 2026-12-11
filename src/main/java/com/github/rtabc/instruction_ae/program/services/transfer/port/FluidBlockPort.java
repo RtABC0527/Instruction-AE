@@ -3,7 +3,7 @@ package com.github.rtabc.instruction_ae.program.services.transfer.port;
 import com.github.rtabc.instruction_ae.program.services.resource.fluid.FluidResourceKey;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,7 +29,7 @@ public final class FluidBlockPort implements ResourcePort {
     }
 
     @Nullable
-    public static FluidBlockPort open(Level level, BlockPos pos, TransferOptions options) {
+    public static FluidBlockPort open(Level level, BlockPos pos, TransferConfig config) {
         if (!level.isLoaded(pos)) {
             return null;
         }
@@ -38,11 +38,11 @@ public final class FluidBlockPort implements ResourcePort {
             return null;
         }
 
-        IFluidHandler insert = be.getCapability(ForgeCapabilities.FLUID_HANDLER, options.insertSide())
+        IFluidHandler insert = be.getCapability(ForgeCapabilities.FLUID_HANDLER, config.getInsertSide())
                 .resolve().orElse(null);
-        IFluidHandler extract = options.insertSide() == options.extractSide()
+        IFluidHandler extract = config.getInsertSide() == config.getExtractSide()
                 ? insert
-                : be.getCapability(ForgeCapabilities.FLUID_HANDLER, options.extractSide()).resolve().orElse(null);
+                : be.getCapability(ForgeCapabilities.FLUID_HANDLER, config.getExtractSide()).resolve().orElse(null);
 
         if (insert == null && extract == null) {
             return null;
@@ -56,22 +56,22 @@ public final class FluidBlockPort implements ResourcePort {
     }
 
     @Override
-    public long insert(ResourceStack stack, TransferOptions options) {
+    public long insert(ResourceStack stack, TransferConfig config) {
         return rawInsert(stack, false);
     }
 
     @Override
-    public long simulateInsert(ResourceStack stack, TransferOptions options) {
+    public long simulateInsert(ResourceStack stack, TransferConfig config) {
         return rawInsert(stack, true);
     }
 
     @Override
-    public long extract(ResourceStack stack, TransferOptions options) {
+    public long extract(ResourceStack stack, TransferConfig config) {
         return rawExtract(stack, false);
     }
 
     @Override
-    public long simulateExtract(ResourceStack stack, TransferOptions options) {
+    public long simulateExtract(ResourceStack stack, TransferConfig config) {
         return rawExtract(stack, true);
     }
 

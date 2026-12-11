@@ -3,7 +3,7 @@ package com.github.rtabc.instruction_ae.program.services.transfer.port;
 import com.github.rtabc.instruction_ae.program.services.resource.item.ItemResourceKey;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -30,7 +30,7 @@ public final class ItemBlockPort implements ResourcePort {
     }
 
     @Nullable
-    public static ItemBlockPort open(Level level, BlockPos pos, TransferOptions options) {
+    public static ItemBlockPort open(Level level, BlockPos pos, TransferConfig config) {
         if (!level.isLoaded(pos)) {
             return null;
         }
@@ -39,11 +39,11 @@ public final class ItemBlockPort implements ResourcePort {
             return null;
         }
 
-        IItemHandler insert = be.getCapability(ForgeCapabilities.ITEM_HANDLER, options.insertSide())
+        IItemHandler insert = be.getCapability(ForgeCapabilities.ITEM_HANDLER, config.getInsertSide())
                 .resolve().orElse(null);
-        IItemHandler extract = options.insertSide() == options.extractSide()
+        IItemHandler extract = config.getInsertSide() == config.getExtractSide()
                 ? insert
-                : be.getCapability(ForgeCapabilities.ITEM_HANDLER, options.extractSide()).resolve().orElse(null);
+                : be.getCapability(ForgeCapabilities.ITEM_HANDLER, config.getExtractSide()).resolve().orElse(null);
 
         if (insert == null && extract == null) {
             return null;
@@ -57,26 +57,26 @@ public final class ItemBlockPort implements ResourcePort {
     }
 
     @Override
-    public long insert(ResourceStack stack, TransferOptions options) {
-        return rawInsert(stack, options, false);
+    public long insert(ResourceStack stack, TransferConfig config) {
+        return rawInsert(stack, config, false);
     }
 
     @Override
-    public long simulateInsert(ResourceStack stack, TransferOptions options) {
-        return rawInsert(stack, options, true);
+    public long simulateInsert(ResourceStack stack, TransferConfig config) {
+        return rawInsert(stack, config, true);
     }
 
     @Override
-    public long extract(ResourceStack stack, TransferOptions options) {
-        return rawExtract(stack, options, false);
+    public long extract(ResourceStack stack, TransferConfig config) {
+        return rawExtract(stack, config, false);
     }
 
     @Override
-    public long simulateExtract(ResourceStack stack, TransferOptions options) {
-        return rawExtract(stack, options, true);
+    public long simulateExtract(ResourceStack stack, TransferConfig config) {
+        return rawExtract(stack, config, true);
     }
 
-    private long rawInsert(ResourceStack stack, TransferOptions options, boolean simulate) {
+    private long rawInsert(ResourceStack stack, TransferConfig config, boolean simulate) {
         if (insertHandler == null || !(stack.getKey() instanceof ItemResourceKey key)) {
             return 0L;
         }
@@ -93,7 +93,7 @@ public final class ItemBlockPort implements ResourcePort {
             }
 
             int before = toInsert.getCount();
-            for (int slot : slots(options.insertSlots(), insertHandler.getSlots())) {
+            for (int slot : slots(config.getInsertSlots(), insertHandler.getSlots())) {
                 if (toInsert.isEmpty()) {
                     break;
                 }
@@ -113,7 +113,7 @@ public final class ItemBlockPort implements ResourcePort {
         return inserted;
     }
 
-    private long rawExtract(ResourceStack stack, TransferOptions options, boolean simulate) {
+    private long rawExtract(ResourceStack stack, TransferConfig config, boolean simulate) {
         if (extractHandler == null || !(stack.getKey() instanceof ItemResourceKey key)) {
             return 0L;
         }
@@ -122,7 +122,7 @@ public final class ItemBlockPort implements ResourcePort {
         long limit = stack.getAmount();
         long found = 0;
 
-        for (int slot : slots(options.extractSlots(), extractHandler.getSlots())) {
+        for (int slot : slots(config.getExtractSlots(), extractHandler.getSlots())) {
             if (found >= limit) {
                 break;
             }
@@ -146,7 +146,7 @@ public final class ItemBlockPort implements ResourcePort {
         return found;
     }
 
-    private static List<Integer> slots(List<Integer> configured, int size) {
+    private static List<Integer> slots(int[] configured, int size) {
         if (configured == null) {
             List<Integer> all = new ArrayList<>(size);
             for (int i = 0; i < size; i++) {
@@ -155,9 +155,9 @@ public final class ItemBlockPort implements ResourcePort {
             return all;
         }
 
-        List<Integer> valid = new ArrayList<>(configured.size());
-        for (Integer slot : configured) {
-            if (slot != null && slot >= 0 && slot < size) {
+        List<Integer> valid = new ArrayList<>(configured.length);
+        for (int slot : configured) {
+            if (slot >= 0 && slot < size) {
                 valid.add(slot);
             }
         }

@@ -6,7 +6,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.storage.MEStorage;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 
 /**
  * ME network endpoint. A thin wrapper around {@link MEStorage}; nothing is cached.
@@ -25,22 +25,22 @@ public final class MEStoragePort implements ResourcePort {
     }
 
     @Override
-    public long insert(ResourceStack stack, TransferOptions options) {
+    public long insert(ResourceStack stack, TransferConfig config) {
         return rawOperate(stack, Actionable.MODULATE, true);
     }
 
     @Override
-    public long simulateInsert(ResourceStack stack, TransferOptions options) {
+    public long simulateInsert(ResourceStack stack, TransferConfig config) {
         return rawOperate(stack, Actionable.SIMULATE, true);
     }
 
     @Override
-    public long extract(ResourceStack stack, TransferOptions options) {
+    public long extract(ResourceStack stack, TransferConfig config) {
         return rawOperate(stack, Actionable.MODULATE, false);
     }
 
     @Override
-    public long simulateExtract(ResourceStack stack, TransferOptions options) {
+    public long simulateExtract(ResourceStack stack, TransferConfig config) {
         return rawOperate(stack, Actionable.SIMULATE, false);
     }
 

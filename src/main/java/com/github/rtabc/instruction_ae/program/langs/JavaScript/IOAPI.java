@@ -8,7 +8,6 @@ import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfigs;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferExecutor;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferPlan;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferPlanner;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferResult;
@@ -46,7 +45,7 @@ public class IOAPI {
             return pre.get();
         }
         TransferConfig config = TransferConfigs.from(cfg);
-        return run(stack, config, TransferOptions.of(config),
+        return run(stack, config,
                 Collections.singletonList(src), Collections.singletonList(dst));
     }
 
@@ -57,7 +56,7 @@ public class IOAPI {
             return pre.get();
         }
         TransferConfig config = TransferConfigs.from(cfg);
-        return run(stack, config, TransferOptions.of(config),
+        return run(stack, config,
                 asList(srcs), Collections.singletonList(dst));
     }
 
@@ -68,7 +67,7 @@ public class IOAPI {
             return pre.get();
         }
         TransferConfig config = TransferConfigs.from(cfg);
-        return run(stack, config, TransferOptions.of(config),
+        return run(stack, config,
                 Collections.singletonList(src), asList(dsts));
     }
 
@@ -79,7 +78,7 @@ public class IOAPI {
             return pre.get();
         }
         TransferConfig config = TransferConfigs.from(cfg);
-        return run(stack, config, TransferOptions.of(config), asList(srcs), asList(dsts));
+        return run(stack, config, asList(srcs), asList(dsts));
     }
 
     /**
@@ -98,37 +97,36 @@ public class IOAPI {
     }
 
     private TransferResult run(ResourceStack stack,
-                               TransferConfig cfg,
-                               TransferOptions options,
+                               TransferConfig config,
                                List<StoragePort> sources,
                                List<StoragePort> targets) {
         List<ResourcePort> srcPorts = new ArrayList<>(sources.size());
         for (StoragePort port : sources) {
-            ResourceResult opened = open(port, stack, options);
+            ResourceResult opened = open(port, stack, config);
             if (opened.error() != null) {
-                return TransferResult.failed(stack, cfg, opened.error());
+                return TransferResult.failed(stack, config, opened.error());
             }
             srcPorts.add(opened.port());
         }
 
         List<ResourcePort> dstPorts = new ArrayList<>(targets.size());
         for (StoragePort port : targets) {
-            ResourceResult opened = open(port, stack, options);
+            ResourceResult opened = open(port, stack, config);
             if (opened.error() != null) {
-                return TransferResult.failed(stack, cfg, opened.error());
+                return TransferResult.failed(stack, config, opened.error());
             }
             dstPorts.add(opened.port());
         }
 
-        TransferPlan plan = TransferPlanner.plan(stack, srcPorts, dstPorts, options, ctx.budget(), random);
-        return TransferExecutor.execute(plan, stack, options, ctx.budget(), cfg);
+        TransferPlan plan = TransferPlanner.plan(stack, srcPorts, dstPorts, config, ctx.budget(), random);
+        return TransferExecutor.execute(plan, stack, config, ctx.budget());
     }
 
-    private ResourceResult open(StoragePort port, ResourceStack stack, TransferOptions options) {
+    private ResourceResult open(StoragePort port, ResourceStack stack, TransferConfig config) {
         if (port == null) {
             return new ResourceResult(null, "Null port");
         }
-        Optional<ResourcePort> opened = port.openPort(ctx.level(), stack.getType(), options, portCache);
+        Optional<ResourcePort> opened = port.openPort(ctx.level(), stack.getType(), config, portCache);
         if (opened.isEmpty()) {
             return new ResourceResult(null, "Untransferrable port: " + port.describe());
         }

@@ -5,7 +5,7 @@ import com.github.rtabc.instruction_ae.program.services.resource.resource.Resour
 import com.github.rtabc.instruction_ae.program.services.storage.StoragePort;
 import com.github.rtabc.instruction_ae.program.services.transfer.PortCache;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferOptions;
+import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -88,7 +88,7 @@ public class ScriptBlock implements StoragePort {
 
     @Override
     public Optional<ResourcePort> openPort(Level level, ResourceType type,
-                                           TransferOptions options, PortCache cache) {
-        return Optional.ofNullable(cache.get(level, pos, type, options));
+                                           TransferConfig config, PortCache cache) {
+        return Optional.ofNullable(cache.get(level, pos, type, config));
     }
 }
