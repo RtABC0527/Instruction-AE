@@ -48,6 +48,10 @@ public final class JavaScriptSession implements ProgramSession {
      *
      * <p>Handlers registered during this evaluation are what {@link #isStateful()} reports;
      * the runtime uses that to tell event mode from legacy mode.</p>
+     *
+     * <p>Setup is an execution like any other: the budget is reset and the same watchdog
+     * guards it. Without that, {@code while (true) {}} at the top level would hang the server
+     * thread before a session ever exists.</p>
      */
     public static JavaScriptSession open(String program, Supplier<ProgramContext> contexts)
             throws ProgramException {
@@ -55,9 +59,14 @@ public final class JavaScriptSession implements ProgramSession {
         Source source = JavaScriptLanguage.compileSource(program);
         Context context = JavaScriptLanguage.createContext();
 
+        ProgramContext setupContext = contexts.get();
+        setupContext.budget().reset();
+        long maxMillis = setupContext.budget().maxMillis;
+        ScheduledFuture<?> timer = armWatchdog(context, maxMillis);
+
         try {
             HandlerRegistry registry = new HandlerRegistry();
-            context.getBindings("js").putMember("API", new API(contexts.get(), registry));
+            context.getBindings("js").putMember("API", new API(setupContext, registry));
             context.eval(source);
 
             Value factory = context.eval("js",
@@ -65,11 +74,33 @@ public final class JavaScriptSession implements ProgramSession {
             return new JavaScriptSession(context, factory, registry);
         } catch (PolyglotException e) {
             closeQuietly(context);
+            if (e.isInterrupted()) {
+                throw new ProgramException("Program setup interrupted after " + maxMillis + "ms");
+            }
             throw new ProgramException("Program setup failed: " + JavaScriptLanguage.formatError(e));
         } catch (RuntimeException e) {
             closeQuietly(context);
             throw new ProgramException("Program setup failed: " + e.getMessage());
+        } finally {
+            if (timer != null) {
+                timer.cancel(false);
+            }
         }
+    }
+
+    /**
+     * Same watchdog policy for setup and for every dispatch: fire at {@code budget + grace}.
+     *
+     * @return null when the budget is unlimited, in which case nothing interrupts the script
+     */
+    private static ScheduledFuture<?> armWatchdog(Context context, long maxMillis) {
+        if (maxMillis <= 0) {
+            return null;
+        }
+        return JavaScriptLanguage.WATCHDOG.schedule(
+                () -> JavaScriptLanguage.interruptQuietly(context, maxMillis),
+                maxMillis + INTERRUPT_GRACE_MILLIS,
+                TimeUnit.MILLISECONDS);
     }
 
     @Override
@@ -104,13 +135,7 @@ public final class JavaScriptSession implements ProgramSession {
         }
 
         long maxMillis = programContext.budget().maxMillis;
-        ScheduledFuture<?> timer = null;
-        if (maxMillis > 0) {
-            timer = JavaScriptLanguage.WATCHDOG.schedule(
-                    () -> JavaScriptLanguage.interruptQuietly(this.context, maxMillis),
-                    maxMillis + INTERRUPT_GRACE_MILLIS,
-                    TimeUnit.MILLISECONDS);
-        }
+        ScheduledFuture<?> timer = armWatchdog(this.context, maxMillis);
 
         try {
             for (HandlerRegistry.Handler handler : registry.matching(event.topic())) {
