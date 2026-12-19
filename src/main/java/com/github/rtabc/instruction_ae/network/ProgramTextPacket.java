@@ -1,8 +1,8 @@
 package com.github.rtabc.instruction_ae.network;
 
 import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLangRegistries;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
+import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;

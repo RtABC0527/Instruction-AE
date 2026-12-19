@@ -1,7 +1,7 @@
-package com.github.rtabc.instruction_ae.program.langs.JavaScript;
+package com.github.rtabc.instruction_ae.program.langs.JavaScript.API;
 
 import com.github.rtabc.instruction_ae.program.services.script_class.ScriptMEStorage;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import org.graalvm.polyglot.HostAccess;
 
 public class MEAPI {

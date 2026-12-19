@@ -46,8 +46,7 @@ API.on("tick", () => {
 });
 ```
 
-> There is no `API.log` yet. Debugging is limited to watching whether things move and reading
-> exceptions in the server log.
+> `API.log("message")` writes to the server log. It is not shown to players yet.
 
 ## 6. When does it run
 
@@ -112,7 +111,7 @@ API.on("tick", () => {
 });
 ```
 
-> 目前没有 `API.log`，脚本无法输出。调试基本靠"东西有没有被搬动"和服务器日志里的异常。
+> `API.log("message")` 会写进服务器日志（暂时不在游戏内显示）。
 
 ## 6. 什么时候会执行
 

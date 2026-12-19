@@ -1,9 +1,11 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 
+import com.github.rtabc.instruction_ae.program.event.EventRegistry;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.langs.JavaScript.API.API;
+import com.github.rtabc.instruction_ae.program.program.ProgramSession;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Source;
@@ -33,11 +35,11 @@ public final class JavaScriptSession implements ProgramSession {
 
     private final Context context;
     private final Value eventFactory;
-    private final HandlerRegistry registry;
+    private final EventRegistry registry;
 
     private boolean closed;
 
-    private JavaScriptSession(Context context, Value eventFactory, HandlerRegistry registry) {
+    private JavaScriptSession(Context context, Value eventFactory, EventRegistry registry) {
         this.context = context;
         this.eventFactory = eventFactory;
         this.registry = registry;
@@ -65,7 +67,7 @@ public final class JavaScriptSession implements ProgramSession {
         ScheduledFuture<?> timer = armWatchdog(context, maxMillis);
 
         try {
-            HandlerRegistry registry = new HandlerRegistry();
+            EventRegistry registry = new EventRegistry();
             context.getBindings("js").putMember("API", new API(setupContext, registry));
             context.eval(source);
 
@@ -138,9 +140,9 @@ public final class JavaScriptSession implements ProgramSession {
         ScheduledFuture<?> timer = armWatchdog(this.context, maxMillis);
 
         try {
-            for (HandlerRegistry.Handler handler : registry.matching(event.topic())) {
+            for (EventRegistry.EventHandler eventHandler : registry.matching(event.topic())) {
                 try {
-                    handler.function().execute(payload);
+                    eventHandler.function().execute(payload);
                 } catch (PolyglotException e) {
                     if (e.isInterrupted()) {
                         // An interrupted context may be unusable; drop it and let the runtime
@@ -152,8 +154,8 @@ public final class JavaScriptSession implements ProgramSession {
                             + "' failed: " + JavaScriptLanguage.formatError(e));
                 }
 
-                if (handler.isOnce()) {
-                    registry.unregister(handler);
+                if (eventHandler.isOnce()) {
+                    registry.unregister(eventHandler);
                 }
             }
         } finally {

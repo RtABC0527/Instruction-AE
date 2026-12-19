@@ -167,7 +167,7 @@ public void dispatch(ProgramEvent event) {
 ```
 
 新事件如果要**直接执行脚本**，在这里加分支；如果只是给处理器用，把 topic 放过去即可
-（`session.dispatch` 只按 `HandlerRegistry` 匹配，不会跑顶层代码）。
+（`session.dispatch` 只按 `EventRegistry` 匹配，不会跑顶层代码）。
 
 ### 1.6 想清楚合并策略
 

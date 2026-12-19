@@ -1,9 +1,9 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.program.ProgramSession;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import net.minecraft.network.chat.Component;
 import org.graalvm.polyglot.*;
 import org.slf4j.Logger;

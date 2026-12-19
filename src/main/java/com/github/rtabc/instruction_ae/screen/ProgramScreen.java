@@ -2,7 +2,7 @@ package com.github.rtabc.instruction_ae.screen;
 
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.network.ProgramTextPacket;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineEditBox;

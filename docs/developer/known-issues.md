@@ -4,7 +4,7 @@ Ordered by impact. Check this list before touching related code.
 
 | # | Location | Problem |
 |---|---|---|
-| 1 | `API` | **No `API.log`.** Under the event model a script cannot print anything; debugging relies on observing transfers and on exceptions in the server log |
+| 1 | `API.log` | Output only goes to the server log; players cannot see it in-game (code has a TODO). It does count against the log-line budget |
 | 2 | `WorldAPI.getBlocksByLabel` | "label missing", "label is empty" and "blocks not loaded" all return an empty array; scripts cannot tell them apart |
 | 3 | `MEAPI` | ME cannot be a transfer endpoint: `ScriptMEStorage` implements `StoragePort` but is not exposed to scripts |
 | 4 | `ProgramTextPacket` | Missing `packet.lang == null` check; an unknown language id causes an NPE |
@@ -28,7 +28,7 @@ There are **no automated tests**; after any change run the checklist in
 
 | # | 位置 | 问题 |
 |---|---|---|
-| 1 | `API` | **没有 `API.log`**。事件模型下脚本无法输出任何东西，只能靠搬运效果和服务器日志里的异常判断 |
+| 1 | `API.log` | 输出只写服务器日志，玩家在游戏里看不到（代码里有 TODO）。会正常计入日志行数预算 |
 | 2 | `WorldAPI.getBlocksByLabel` | 「标签不存在」「标签是空的」「方块未加载」三种情况都返回空数组，脚本无法区分 |
 | 3 | `MEAPI` | ME 不能当端口用：`ScriptMEStorage` 实现了 `StoragePort` 却没暴露给脚本 |
 | 4 | `ProgramTextPacket` | 缺少 `packet.lang == null` 判断，未知语言 id 会 NPE |

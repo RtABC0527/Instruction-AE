@@ -8,7 +8,7 @@ channel, insert a program, and it moves things according to your rules.
 | [getting-started.md](getting-started.md) | From placing the block to running your first program |
 | [scripting.md](scripting.md) | Script API: events, blocks, transfer, ME |
 
-## Do not mix these three up
+## Items/Blocks
 
 | Item | Purpose |
 |---|---|
@@ -30,8 +30,7 @@ Instruction Applied Energistics（指令能源学）把 **JavaScript** 接进了
 | [getting-started.md](getting-started.md) | 从放下方块到跑起第一个程序 |
 | [scripting.md](scripting.md) | 脚本 API：事件、方块、搬运、ME |
 
-## 三样东西别搞混
-
+## 物品/方块
 | 物品 | 作用 |
 |---|---|
 | **指令物流控制器**（方块） | 执行者。通电、接频道、插内存 |

@@ -1,8 +1,8 @@
-package com.github.rtabc.instruction_ae.program.services.program;
+package com.github.rtabc.instruction_ae.program.program;
 
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 
 import java.util.Set;
 

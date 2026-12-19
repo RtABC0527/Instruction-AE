@@ -6,12 +6,12 @@ import com.github.rtabc.instruction_ae.program.event.EventQueue;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
 import com.github.rtabc.instruction_ae.program.event.ProgramEventSink;
 import com.github.rtabc.instruction_ae.program.event.ProgramTickEvent;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLangRegistries;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramLanguage;
-import com.github.rtabc.instruction_ae.program.services.program.ProgramSession;
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContextImpl;
+import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
+import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.program.ProgramSession;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContextImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -1,6 +1,6 @@
-package com.github.rtabc.instruction_ae.program.langs.JavaScript;
+package com.github.rtabc.instruction_ae.program.event;
 
-import org.graalvm.polyglot.Value;
+import com.github.rtabc.instruction_ae.program.program.convert.ProgramFunction;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -10,64 +10,64 @@ import java.util.Set;
 /**
  * The handlers a script registered through {@code API.on/once}.
  *
- * <p>Handlers are plain JS functions kept alive by the session's context; the registry only
- * records which topic (and how often) each one wants.</p>
+ * <p>Handlers are language-neutral {@link ProgramFunction}s kept alive by the session; the
+ * registry only records which topic (and how often) each one wants.</p>
  */
-public final class HandlerRegistry {
+public final class EventRegistry {
 
     /** Fire on every event of the topic. */
     public static final int EVERY_EVENT = 0;
 
-    private final List<Handler> handlers = new ArrayList<>();
+    private final List<EventHandler> eventHandlers = new ArrayList<>();
 
-    public Handler register(String topic, int intervalTicks, Value function, boolean once) {
-        Handler handler = new Handler(topic, intervalTicks, function, once);
-        handlers.add(handler);
-        return handler;
+    public EventHandler register(String topic, int intervalTicks, ProgramFunction function, boolean once) {
+        EventHandler eventHandler = new EventHandler(topic, intervalTicks, function, once);
+        eventHandlers.add(eventHandler);
+        return eventHandler;
     }
 
-    public void unregister(Handler handler) {
-        handlers.remove(handler);
+    public void unregister(EventHandler eventHandler) {
+        eventHandlers.remove(eventHandler);
     }
 
     public boolean isEmpty() {
-        return handlers.isEmpty();
+        return eventHandlers.isEmpty();
     }
 
     public int size() {
-        return handlers.size();
+        return eventHandlers.size();
     }
 
     /** Topics that currently have at least one handler; drives the runtime's subscription. */
     public Set<String> topics() {
         Set<String> topics = new HashSet<>();
-        for (Handler handler : handlers) {
-            topics.add(handler.topic);
+        for (EventHandler eventHandler : eventHandlers) {
+            topics.add(eventHandler.topic);
         }
         return topics;
     }
 
     /** Snapshot of the handlers that should run for this event, in registration order. */
-    public List<Handler> matching(String topic) {
-        List<Handler> matched = new ArrayList<>();
-        for (Handler handler : handlers) {
-            if (handler.topic.equals(topic) && handler.shouldFire()) {
-                matched.add(handler);
+    public List<EventHandler> matching(String topic) {
+        List<EventHandler> matched = new ArrayList<>();
+        for (EventHandler eventHandler : eventHandlers) {
+            if (eventHandler.topic.equals(topic) && eventHandler.shouldFire()) {
+                matched.add(eventHandler);
             }
         }
         return matched;
     }
 
     /** One registration, also used as the opaque handle returned to the script for {@code API.off}. */
-    public static final class Handler {
+    public static final class EventHandler {
 
         private final String topic;
         private final int intervalTicks;
-        private final Value function;
+        private final ProgramFunction function;
         private final boolean once;
         private long seen;
 
-        private Handler(String topic, int intervalTicks, Value function, boolean once) {
+        private EventHandler(String topic, int intervalTicks, ProgramFunction function, boolean once) {
             this.topic = topic;
             this.intervalTicks = intervalTicks;
             this.function = function;
@@ -78,7 +78,7 @@ public final class HandlerRegistry {
             return topic;
         }
 
-        public Value function() {
+        public ProgramFunction function() {
             return function;
         }
 

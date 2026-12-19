@@ -41,7 +41,7 @@ ServerTickEvent(END)
         ├ be removed           → unregister
         ├ isDue && isRunnable  → EventBus.publish(ProgramTickEvent)
         └ drain()              → dispatch → session.dispatch(context, event)
-                                    └ HandlerRegistry.matching(topic)
+                                    └ EventRegistry.matching(topic)
                                         └ handler → API.*
 
 API.IO.transfer
@@ -62,7 +62,7 @@ API.IO.transfer
 | `network` | Six packets: program text, label add/set/clear, highlight, navigate |
 | `program/event` | Event interface, tick event, bounded queue, bus |
 | `program/runtime` | Scheduler, runtime, registry, phase math |
-| `program/services/program` | Language registry, `ProgramSession`, `ProgramContext`, budget, exceptions |
+| `program/program` | Language registry, `ProgramSession`, `ProgramContext`, budget, exceptions |
 | `program/langs/JavaScript` | Graal integration: language, session, handler registry, `API` facade |
 | `program/services/transfer` | Transfer core: config, plan, executor, ports, cache |
 | `program/services/resource` | Resource keys, parsers, registry, `ResourceStack` |
@@ -94,7 +94,7 @@ API.IO.transfer
 | `ProgramLanguage` | `validate(source)` + `openSession(source, contextSupplier)` |
 | `JavaScriptLanguage` | Graal engine, sandboxed `HostAccess`, syntax check, watchdog |
 | `JavaScriptSession` | Persistent `Context`, event dispatch, `isStateful`, dies when interrupted |
-| `HandlerRegistry` | Backing store for `API.on/once/off`; intervals count **events** |
+| `EventRegistry` | Backing store for `API.on/once/off`; intervals count **events**; stores language-neutral `ProgramFunction` |
 | `API` + `WorldAPI`/`IOAPI`/`MEAPI`/`ResourceAPI`/`TransConfigAPI` | Script facade, budget checked at every entry |
 | `ProgramContext` / `ProgramContextImpl` | The world view a script sees (level/pos/ME/labels/owner/budget) |
 
@@ -131,7 +131,7 @@ API.IO.transfer
 ## 8. Dynamic subscription
 
 A runtime subscribes only to the topics its script actually registered. After the session opens and
-after every dispatch it re-reads `HandlerRegistry`, and re-subscribes when the set changed. `tick` is
+after every dispatch it re-reads `EventRegistry`, and re-subscribes when the set changed. `tick` is
 the exception: it is always subscribed, because it is the heartbeat that opens the session and cannot
 depend on a handler that does not exist yet.
 
@@ -177,7 +177,7 @@ ServerTickEvent(END)
         ├ BE 已移除            → unregister
         ├ isDue && isRunnable  → EventBus.publish(ProgramTickEvent)
         └ drain()              → dispatch → session.dispatch(context, event)
-                                    └ HandlerRegistry.matching(topic)
+                                    └ EventRegistry.matching(topic)
                                         └ 处理器 → API.*
 
 API.IO.transfer
@@ -198,7 +198,7 @@ API.IO.transfer
 | `network` | 6 个封包：程序文本、标签增删改、高亮、导航 |
 | `program/event` | 事件接口、tick 事件、有界队列、总线 |
 | `program/runtime` | 调度器、运行时、注册表、相位数学 |
-| `program/services/program` | 语言注册表、`ProgramSession`、`ProgramContext`、预算、异常 |
+| `program/program` | 语言注册表、`ProgramSession`、`ProgramContext`、预算、异常 |
 | `program/langs/JavaScript` | Graal 集成：语言、会话、处理器表、`API` 门面 |
 | `program/services/transfer` | 传输核心：配置、计划、执行、端口、缓存 |
 | `program/services/resource` | 资源键、解析器、注册表、`ResourceStack` |
@@ -230,7 +230,7 @@ API.IO.transfer
 | `ProgramLanguage` | `validate(源码)` + `openSession(源码, ctxSupplier)` |
 | `JavaScriptLanguage` | Graal 引擎、沙箱 `HostAccess`、语法检查、看门狗 |
 | `JavaScriptSession` | 常驻 `Context`、事件派发、`isStateful`、中断即作废 |
-| `HandlerRegistry` | `API.on/once/off` 的落地；间隔按**事件个数**计数 |
+| `EventRegistry` | `API.on/once/off` 的落地；间隔按**事件个数**计数；存的是与语言无关的 `ProgramFunction` |
 | `API` + `WorldAPI`/`IOAPI`/`MEAPI`/`ResourceAPI`/`TransConfigAPI` | 脚本门面，入口统一检查预算 |
 | `ProgramContext` / `ProgramContextImpl` | 脚本看到的世界视图（level/pos/ME/labels/owner/budget） |
 
@@ -266,5 +266,5 @@ API.IO.transfer
 
 ## 8. 动态订阅
 
-运行时只订阅**脚本真正注册过**的 topic：会话打开后和每次 dispatch 之后都会从 `HandlerRegistry` 重新读一遍，
+运行时只订阅**脚本真正注册过**的 topic：会话打开后和每次 dispatch 之后都会从 `EventRegistry` 重新读一遍，
 变了就重新 `subscribe`。`tick` 是例外，永远订阅——它是打开会话的心跳，不能依赖一个还不存在的处理器。

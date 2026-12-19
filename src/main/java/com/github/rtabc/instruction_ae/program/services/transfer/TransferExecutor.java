@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 
 import java.util.List;

@@ -1,6 +1,6 @@
-package com.github.rtabc.instruction_ae.program.langs.JavaScript;
+package com.github.rtabc.instruction_ae.program.langs.JavaScript.API;
 
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceParserRegistries;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceKey;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;

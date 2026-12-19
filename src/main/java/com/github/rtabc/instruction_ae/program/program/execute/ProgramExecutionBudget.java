@@ -1,6 +1,6 @@
-package com.github.rtabc.instruction_ae.program.services.program.execute;
+package com.github.rtabc.instruction_ae.program.program.execute;
 
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramBudgetException;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramBudgetException;
 
 /**
  * Script Execution Budget

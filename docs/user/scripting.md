@@ -105,7 +105,15 @@ API.IO.transfer(src, [dstA, dstB], stack)           // multiple targets
 Transfer is fail-fast. Inside a single move it is "extract then insert"; if the insert fails it tries
 to put the amount back into the source, and whatever cannot be put back is counted in `getLost()`.
 
-## 6. Reading ME stock
+## 6. Logging
+
+```js
+API.log("moving 64 iron");
+```
+
+Writes to the server log (not shown to players yet) and counts against the log-line budget.
+
+## 7. Reading ME stock
 
 ```js
 API.ME.isConnected();                 // is the controller on an ME network
@@ -115,13 +123,13 @@ API.ME.has("minecraft:iron_ingot");
 
 Read only. ME cannot be used as a `transfer` endpoint yet.
 
-## 7. Budget and limits
+## 8. Budget and limits
 
 | Limit | Default |
 |---|---|
 | Time per dispatch | `10 + speed cards` ms |
 | Operations per dispatch | `200 + 10 × speed cards` |
-| Log lines | 1000 (no `API.log` yet) |
+| Log lines | 1000 |
 | Event queue | 256 per controller, oldest dropped when full |
 
 - Over budget: aborts **this dispatch**, session and variables survive.
@@ -129,7 +137,7 @@ Read only. ME cannot be used as a `transfer` endpoint yet.
   next tick (variables reset).
 - Handler exception: logged, session survives, the next event continues.
 
-## 8. Common errors
+## 9. Common errors
 
 | Symptom | Cause |
 |---|---|
@@ -247,7 +255,15 @@ API.IO.transfer(src, [dstA, dstB], stack)           // 多目标
 
 搬运失败即停。单个搬运单元内部是「先抽再插」，插不进去会尽量塞回源；塞不回去的量记在 `getLost()`。
 
-## 6. 读 ME 库存
+## 6. 日志
+
+```js
+API.log("moving 64 iron");
+```
+
+写进服务器日志（暂时不在游戏内显示），同时计入日志行数预算。
+
+## 7. 读 ME 库存
 
 ```js
 API.ME.isConnected();                 // 控制器是否接在 ME 网络上
@@ -257,20 +273,20 @@ API.ME.has("minecraft:iron_ingot");
 
 只读。目前 ME 还不能直接当 `transfer` 的源或目标。
 
-## 7. 预算与限制
+## 8. 预算与限制
 
 | 限制 | 默认值 |
 |---|---|
 | 单次处理时间 | `10 + 速度卡数` 毫秒 |
 | 单次处理操作数 | `200 + 10 × 速度卡数` |
-| 日志行数 | 1000（当前没有 `API.log`） |
+| 日志行数 | 1000 |
 | 事件队列 | 每台控制器 256 条，满了丢最旧 |
 
 - 超预算：中断**本次**处理，会话和变量保留。
 - 死循环：看门狗在 `预算 + 200ms` 时打断，**会话作废**，下个 tick 重建（变量清零）。
 - 处理器抛异常：只记日志，会话保留，下一个事件继续。
 
-## 8. 常见错误
+## 9. 常见错误
 
 | 现象 | 原因 |
 |---|---|

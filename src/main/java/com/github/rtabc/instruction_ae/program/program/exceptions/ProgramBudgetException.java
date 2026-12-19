@@ -1,4 +1,4 @@
-package com.github.rtabc.instruction_ae.program.services.program.exceptions;
+package com.github.rtabc.instruction_ae.program.program.exceptions;
 
 /**
  * Exceed budget. extend from{@link ProgramStopException}

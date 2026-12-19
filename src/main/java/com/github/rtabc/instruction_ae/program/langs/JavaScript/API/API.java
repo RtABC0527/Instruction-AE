@@ -1,23 +1,22 @@
-package com.github.rtabc.instruction_ae.program.langs.JavaScript;
+package com.github.rtabc.instruction_ae.program.langs.JavaScript.API;
 
-import com.github.rtabc.instruction_ae.program.services.program.exceptions.ProgramStopException;
-import com.github.rtabc.instruction_ae.program.services.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.event.EventRegistry;
+import com.github.rtabc.instruction_ae.program.langs.JavaScript.convert.JSFunction;
+import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramStopException;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.Value;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * The {@code API} object scripts see.
  *
  * <p>It is rebuilt for every dispatch so that every call sees the current level, labels and
  * budget. Handlers registered through {@link #on} live in the session's
- * {@link HandlerRegistry}, which outlives these objects.</p>
+ * {@link EventRegistry}, which outlives these objects.</p>
  */
 public class API {
-    private static final Logger log = LoggerFactory.getLogger(API.class);
     private final ProgramContext ctx;
-    private final HandlerRegistry registry;
+    private final EventRegistry registry;
 
     @HostAccess.Export public final WorldAPI world;
     @HostAccess.Export public final IOAPI IO;
@@ -29,7 +28,7 @@ public class API {
         this(ctx, null);
     }
 
-    public API(ProgramContext ctx, HandlerRegistry registry) {
+    public API(ProgramContext ctx, EventRegistry registry) {
         this.ctx      = ctx;
         this.registry = registry;
         this.world    = new WorldAPI(ctx);
@@ -45,14 +44,16 @@ public class API {
     }
 
     @HostAccess.Export
-    public void log(String message) {log.info(message);}//TODO Show it to player
+    /** Writes to the server log through the context, so the log-line budget applies. */
+    @HostAccess.Export
+    public void log(String message) {ctx.log(message);}//TODO Show it to player
 
     // --- event registration -------------------------------------------------
 
     /** {@code API.on("tick", fn)}: run on every event of the topic. */
     @HostAccess.Export
     public Object on(String topic, Value handler) {
-        return register(topic, HandlerRegistry.EVERY_EVENT, handler, false);
+        return register(topic, EventRegistry.EVERY_EVENT, handler, false);
     }
 
     /** {@code API.on("tick", 20, fn)}: run when the game time is a multiple of the interval. */
@@ -64,12 +65,12 @@ public class API {
     /** {@code API.once("tick", fn)}: run once, then forget the handler. */
     @HostAccess.Export
     public Object once(String topic, Value handler) {
-        return register(topic, HandlerRegistry.EVERY_EVENT, handler, true);
+        return register(topic, EventRegistry.EVERY_EVENT, handler, true);
     }
 
     /** {@code API.off(handle)}: remove a previously registered handler. */
     @HostAccess.Export
-    public void off(HandlerRegistry.Handler handle) {
+    public void off(EventRegistry.EventHandler handle) {
         if (registry != null && handle != null) {
             registry.unregister(handle);
         }
@@ -81,11 +82,11 @@ public class API {
                     "API.on is only available when the program registers handlers at top level");
         }
         if (topic == null || topic.isEmpty()) {
-            throw new IllegalArgumentException("API.on needs a topic, e.g. API.on(\"tick\", fn)");
+            throw new IllegalArgumentException("API.on needs a topic");
         }
         if (handler == null || !handler.canExecute()) {
             throw new IllegalArgumentException("API.on needs a function, got " + handler);
         }
-        return registry.register(topic, intervalTicks, handler, once);
+        return registry.register(topic, intervalTicks, new JSFunction(handler), once);
     }
 }

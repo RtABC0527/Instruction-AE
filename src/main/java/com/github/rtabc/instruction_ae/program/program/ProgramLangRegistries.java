@@ -1,4 +1,4 @@
-package com.github.rtabc.instruction_ae.program.services.program;
+package com.github.rtabc.instruction_ae.program.program;
 
 import javax.annotation.Nullable;
 import java.util.*;
