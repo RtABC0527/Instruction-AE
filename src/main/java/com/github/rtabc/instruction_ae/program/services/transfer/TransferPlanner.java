@@ -108,7 +108,10 @@ public final class TransferPlanner {
 
             long probe = Math.min(share, canGive);
             long alreadyIn = reservedIn.getOrDefault(target, 0L);
-            long free = target.simulateInsert(want.withAmount(probe), config);
+            // Simulate for "what we still want" plus "what this plan already put there", then
+            // subtract. simulateInsert returns what fits in this request, so asking for only
+            // the remainder would make the earlier reservation look like missing capacity.
+            long free = target.simulateInsert(want.withAmount(addSaturated(probe, alreadyIn)), config);
             long canTake = Math.max(0L, free - alreadyIn);
             long feasible = Math.min(probe, canTake);
             if (feasible <= 0) {
@@ -129,8 +132,8 @@ public final class TransferPlanner {
             // plan must not keep claiming resources it never used.
             long taken = moved - before;
             if (taken > 0) {
-                reservedOut.merge(source, taken, Long::sum);
-                reservedIn.merge(target, taken, Long::sum);
+                reservedOut.merge(source, taken, TransferPlanner::addSaturated);
+                reservedIn.merge(target, taken, TransferPlanner::addSaturated);
             }
         }
         return moved;
@@ -145,8 +148,14 @@ public final class TransferPlanner {
             return 0L;
         }
         return strategy == TransferStrategy.AVERAGE
-                ? (remaining + endpoints - 1) / endpoints
+                ? ceilDiv(remaining, endpoints)
                 : remaining;
+    }
+
+    /** Ceiling division without adding {@code endpoints - 1}, which can overflow a long. */
+    private static long ceilDiv(long value, int divisor) {
+        long quotient = value / divisor;
+        return value % divisor == 0 ? quotient : quotient + 1;
     }
 
     /** Saturating add, so a huge request cannot wrap the probe amount around to a negative. */

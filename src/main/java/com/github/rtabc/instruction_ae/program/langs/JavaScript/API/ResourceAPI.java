@@ -16,24 +16,28 @@ public class ResourceAPI {
 
     @HostAccess.Export
     public ResourceStack item(String path, int amount){
+        ctx.budget().checkTime();
         if (amount <= 0) throw new IllegalArgumentException("Amount must >0");
         return resource(ResourceType.ITEM, path, amount);
     }
 
     @HostAccess.Export
     public ResourceStack fluid(String path, int amount){
+        ctx.budget().checkTime();
         if (amount <= 0) throw new IllegalArgumentException("Amount must >0");
         return resource(ResourceType.FLUID, path, amount);
     }
 
     @HostAccess.Export
     public ResourceStack energy(int amount) {
+        ctx.budget().checkTime();
         if (amount <= 0) throw new IllegalArgumentException("Amount must >0");
         return new ResourceStack(EnergyResourceKey.INSTANCE, amount);
     }
 
     @HostAccess.Export
     public ResourceStack resource(String fullPath, int amount){
+        ctx.budget().checkTime();
         if (amount <= 0) throw new IllegalArgumentException("Amount must >0");
         ResourceKey key = ResourceParserRegistries.parseFullID(fullPath);
         if(key == null) throw new IllegalArgumentException("Unknown resource location: " + fullPath);
@@ -42,10 +46,12 @@ public class ResourceAPI {
 
     @HostAccess.Export
     public ResourceStack resource(String type, String path, long amount) {
+        ctx.budget().checkTime();
         return resource(ResourceType.byId(type), path, amount);
     }
 
     private ResourceStack resource(ResourceType type, String path, long amount) {
+        ctx.budget().checkTime();
         if(amount <= 0) throw new IllegalArgumentException("Amount must >0");
         ResourceKey key = ResourceParserRegistries.parse(type, path);
         if(key == null) throw new IllegalArgumentException("Unknown resource location: " + path);

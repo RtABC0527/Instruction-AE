@@ -85,17 +85,11 @@ public final class ProgramRuntime implements ProgramEventSink {
     /**
      * Handles one event.
      *
-     * <p>Only {@code tick} currently reaches a session. Future topics will be delivered the
-     * same way; the program decides what to do with them through its handlers.</p>
+     * <p>Every topic is delivered the same way; the program decides what to do with it
+     * through its handlers. The scheduler and the individual event sources decide <em>when</em>
+     * to publish, so this method must not apply the tick phase to other topics.</p>
      */
     public void dispatch(ProgramEvent event) {
-        if (!ProgramTickEvent.TOPIC.equals(event.topic())) {
-            return;
-        }
-        runTick(event);
-    }
-
-    private void runTick(ProgramEvent event) {
         if (!blockEntity.isGridActive() || !blockEntity.isProgramValid()) {
             return;
         }
@@ -114,8 +108,6 @@ public final class ProgramRuntime implements ProgramEventSink {
 
         // Handlers may have been registered or removed while dispatching.
         refreshSubscriptions();
-
-        blockEntity.setChanged();
     }
 
     /**

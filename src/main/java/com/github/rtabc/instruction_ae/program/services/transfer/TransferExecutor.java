@@ -39,13 +39,17 @@ public final class TransferExecutor {
 
             TransferPlan.Move move = moves.get(i);
 
-            long got = move.from().extract(want.withAmount(move.amount()), config);
+            long requested = move.amount();
+            long got = move.from().extract(want.withAmount(requested), config);
             if (got <= 0) {
                 return stop(config, want, moved, plan.planned(), lost, i,
                         TransferResult.FailureReason.SRC_EMPTY);
             }
+            // A port that ignores its argument must not make the plan move more than asked.
+            got = Math.min(got, requested);
 
             long put = move.to().insert(want.withAmount(got), config);
+            put = Math.min(Math.max(put, 0L), got);
             moved += put;
 
             if (put < got) {
@@ -57,8 +61,10 @@ public final class TransferExecutor {
                     // A failed rollback is handled as a loss and counted below.
                 }
                 lost += Math.max(0L, excess - rollback);
-                return stop(config, want, moved, plan.planned(), lost, i,
-                        TransferResult.FailureReason.ROLLBACK);
+                TransferResult.FailureReason reason = put == 0
+                        ? TransferResult.FailureReason.DST_REJECTED
+                        : TransferResult.FailureReason.ROLLBACK;
+                return stop(config, want, moved, plan.planned(), lost, i, reason);
             }
         }
 

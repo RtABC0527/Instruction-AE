@@ -11,10 +11,9 @@ Ordered by impact. Check this list before touching related code.
 | 5 | `MemoryCardScreen` | Search uses `contains`, paging uses `startsWith`, page counts disagree; only the main hand is considered; `ClearLabelPacket` clears `labelNow` unconditionally, unlike the server |
 | 6 | Event sources | Only `tick` exists; `grid:state` / `memory:changed` / `labels:applied` are not wired yet |
 | 7 | `JavaScriptSession` | Handler exceptions are only logged; players see nothing. A watchdog interrupt silently loses state |
-| 8 | `LogisticsControllerBlockEntity` | Calls `setChanged()` on every run, marking the chunk dirty once per second |
-| 9 | `ProgramEventLoop` | Empty shell; useless since the event model landed, can be deleted |
-| 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` are unused but still mandatory; `ae2guide` resources are not registered |
-| 11 | `ProgramRuntime` | Assumes it is only called from the server thread and asserts nothing; another thread touching it kills Graal |
+| 8 | `src/main/resources/.../ae2guide` | The guide resources exist but are never registered |
+| 9 | `ProgramRuntime` | Assumes it is only called from the server thread and asserts nothing; another thread touching it kills Graal |
+| 10 | `ProgramScheduler` | No cross-controller per-tick budget or fairness: per-runtime budgets can add up, and `drain()` handles the whole queue at once |
 
 There are **no automated tests**; after any change run the checklist in
 [extending.md](extending.md) section 5.
@@ -34,9 +33,8 @@ There are **no automated tests**; after any change run the checklist in
 | 5 | `MemoryCardScreen` | 搜索用 `contains`、翻页用 `startsWith`，页数对不上；只认主手物品；`ClearLabelPacket` 无条件清空 `labelNow`，与服务端不一致 |
 | 6 | 事件源 | 只有 `tick` 一个 topic；`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
 | 7 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
-| 8 | `LogisticsControllerBlockEntity` | 每次执行都 `setChanged()`，每秒把区块标脏一次 |
-| 9 | `ProgramEventLoop` | 空壳类，事件模型落地后已无用途，可以删 |
-| 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` 实际未使用却仍是强制依赖；`ae2guide` 资源未注册 |
-| 11 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
+| 8 | `src/main/resources/.../ae2guide` | 引导资源存在，但从未注册 |
+| 9 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
+| 10 | `ProgramScheduler` | 没有跨控制器的单 tick 总预算和公平调度：各 runtime 预算会叠加，且 `drain()` 一次处理完整队列 |
 
 没有列在这里但值得记住的：**没有自动化测试**，改动后按 [extending.md](extending.md) 第 5 节手测。

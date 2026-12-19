@@ -41,19 +41,13 @@ the session.
 
 ### 1.5 Decide whether it runs the script
 
-`ProgramRuntime.dispatch` currently lets only `tick` through to `runTick`:
+`ProgramRuntime.dispatch` treats every topic the same: it checks the grid and the program,
+opens the session if needed, resets the dispatch budget and calls `session.dispatch`. There is
+no per-topic gate to add.
 
-```java
-public void dispatch(ProgramEvent event) {
-    if (!ProgramTickEvent.TOPIC.equals(event.topic())) {
-        return;
-    }
-    runTick(event);
-}
-```
-
-Add a branch here if the new event should execute the script directly. If it is only meant for
-handlers, just let it through — `session.dispatch` matches handlers only and never runs the top level.
+The scheduler only applies the controller's tick phase to `tick`. Publish any other event yourself
+from where it happens; the scheduler drains it on its next pass. Do not delay it until the
+controller's tick phase — that would make a rare event wait for the wrong reason.
 
 ### 1.6 Decide the coalescing strategy
 
@@ -155,19 +149,12 @@ dispatch 结束时把 topic 加进订阅；没注册的控制器根本收不到�
 
 ### 1.5 决定它是否触发脚本
 
-`ProgramRuntime.dispatch` 目前只让 `tick` 进入 `runTick`：
+`ProgramRuntime.dispatch` 对所有 topic 一视同仁：检查网格和程序、按需打开会话、重置本次
+派发预算，再调用 `session.dispatch`。不需要加任何按 topic 的分支。
 
-```java
-public void dispatch(ProgramEvent event) {
-    if (!ProgramTickEvent.TOPIC.equals(event.topic())) {
-        return;
-    }
-    runTick(event);
-}
-```
-
-新事件如果要**直接执行脚本**，在这里加分支；如果只是给处理器用，把 topic 放过去即可
-（`session.dispatch` 只按 `EventRegistry` 匹配，不会跑顶层代码）。
+调度器只对 `tick` 应用控制器的相位；其他事件在产生的地方直接 `EventBus.publish`，
+由调度器下一次遍历时 drain。不要把它拖到这台控制器的 tick 相位再派发——那会让偶发事件
+因为错误的理由被延迟。
 
 ### 1.6 想清楚合并策略
 

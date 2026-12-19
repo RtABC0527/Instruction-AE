@@ -55,7 +55,7 @@ public class API {
         return register(topic, EventRegistry.EVERY_EVENT, handler, false);
     }
 
-    /** {@code API.on("tick", 20, fn)}: run when the game time is a multiple of the interval. */
+    /** {@code API.on("tick", 20, fn)}: run on every Nth event of the topic (N counts events). */
     @HostAccess.Export
     public Object on(String topic, int intervalTicks, Value handler) {
         return register(topic, intervalTicks, handler, false);
