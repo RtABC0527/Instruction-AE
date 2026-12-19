@@ -1,8 +1,11 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
+import com.github.rtabc.instruction_ae.program.program.convert.ObjectConverter;
 import net.minecraft.core.Direction;
 import org.graalvm.polyglot.HostAccess;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Locale;
 
 import javax.annotation.Nullable;
 
@@ -15,6 +18,41 @@ import javax.annotation.Nullable;
  * transfer that was already submitted.</p>
  */
 public final class TransferConfig {
+
+    private static final String KNOWN_KEYS =
+            "batchMax, insertSide, extractSide, insertSlots, extractSlots, strategy";
+
+    private static final ObjectConverter<TransferConfig> CONVERTER =
+            new ObjectConverter.Builder<>(TransferConfig.class, TransferConfig::new)
+                    .key("batchMax", ObjectConverter::asLong,
+                            (config, value) -> config.batchMax((Long) value))
+                    .key("insertSide",
+                            (key, value) -> ObjectConverter.asNullableEnum(Direction.class, key, value),
+                            (config, value) -> config.insertSide((Direction) value))
+                    .key("extractSide",
+                            (key, value) -> ObjectConverter.asNullableEnum(Direction.class, key, value),
+                            (config, value) -> config.extractSide((Direction) value))
+                    .key("insertSlots", ObjectConverter::asSlots,
+                            (config, value) -> config.insertSlots((int[]) value))
+                    .key("extractSlots", ObjectConverter::asSlots,
+                            (config, value) -> config.extractSlots((int[]) value))
+                    .key("strategy",
+                            (key, value) -> ObjectConverter.asEnum(TransferStrategy.class, key, value),
+                            (config, value) -> config.strategy((TransferStrategy) value))
+                    .finisher(TransferConfig::freeze)
+                    .unknownKeysMessage("unknown config key: %s (expected " + KNOWN_KEYS + ")")
+                    .typeMessage("transfer config must be an object with keys " + KNOWN_KEYS + ", got %s")
+                    .build();
+
+    /**
+     * Builds a frozen config from a script argument: {@code null} gives the defaults,
+     * {@code TransferConfig} is copied and frozen, and a {@code Map} (JS object literal) is
+     * parsed key by key. Unknown keys and unparsable values throw.
+     */
+    public static TransferConfig from(Object raw) {
+        return CONVERTER.from(raw);
+    }
+
     private long batchMax = Long.MAX_VALUE;
     @Nullable private Direction insertSide;
     @Nullable private int[] insertSlots;
@@ -93,8 +131,12 @@ public final class TransferConfig {
 
     @HostAccess.Export
     public TransferConfig strategy(@NotNull String strategy) {
+        return strategy(TransferStrategy.valueOf(strategy.trim().toUpperCase(Locale.ROOT)));
+    }
+
+    private TransferConfig strategy(@NotNull TransferStrategy strategy) {
         checkMutable();
-        this.strategy = TransferStrategy.valueOf(strategy);
+        this.strategy = strategy;
         return this;
     }
 

@@ -6,7 +6,6 @@ import com.github.rtabc.instruction_ae.program.services.storage.StoragePort;
 import com.github.rtabc.instruction_ae.program.services.transfer.PortCache;
 import com.github.rtabc.instruction_ae.program.services.transfer.ResourcePort;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
-import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfigs;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferExecutor;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferPlan;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferPlanner;
@@ -44,7 +43,7 @@ public class IOAPI {
         if (pre.isPresent()) {
             return pre.get();
         }
-        TransferConfig config = TransferConfigs.from(cfg);
+        TransferConfig config = TransferConfig.from(cfg);
         return run(stack, config,
                 Collections.singletonList(src), Collections.singletonList(dst));
     }
@@ -55,7 +54,7 @@ public class IOAPI {
         if (pre.isPresent()) {
             return pre.get();
         }
-        TransferConfig config = TransferConfigs.from(cfg);
+        TransferConfig config = TransferConfig.from(cfg);
         return run(stack, config,
                 asList(srcs), Collections.singletonList(dst));
     }
@@ -66,7 +65,7 @@ public class IOAPI {
         if (pre.isPresent()) {
             return pre.get();
         }
-        TransferConfig config = TransferConfigs.from(cfg);
+        TransferConfig config = TransferConfig.from(cfg);
         return run(stack, config,
                 Collections.singletonList(src), asList(dsts));
     }
@@ -77,7 +76,7 @@ public class IOAPI {
         if (pre.isPresent()) {
             return pre.get();
         }
-        TransferConfig config = TransferConfigs.from(cfg);
+        TransferConfig config = TransferConfig.from(cfg);
         return run(stack, config, asList(srcs), asList(dsts));
     }
 

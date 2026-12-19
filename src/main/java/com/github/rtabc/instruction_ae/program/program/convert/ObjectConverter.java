@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.program.program.convert;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -71,6 +72,74 @@ public final class ObjectConverter<T> {
 
     private static String normalize(String key) {
         return key.trim().toLowerCase(Locale.ROOT).replace("_", "");
+    }
+
+    // --- reusable value parsers ---------------------------------------------
+
+    /** Accepts a {@link Number} or a string that parses as a long. */
+    public static long asLong(String key, Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String text) {
+            try {
+                return Long.parseLong(text.trim());
+            } catch (NumberFormatException ignored) {
+                // fall through to the error below
+            }
+        }
+        throw new IllegalArgumentException(key + " must be a number, got " + describe(value));
+    }
+
+    /** Accepts an {@code int[]} or a {@link List} of numbers; {@code null} stays {@code null}. */
+    public static int[] asSlots(String key, Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof int[] slots) {
+            return slots.clone();
+        }
+        if (value instanceof List<?> list) {
+            int[] slots = new int[list.size()];
+            for (int i = 0; i < list.size(); i++) {
+                slots[i] = (int) asLong(key + "[" + i + "]", list.get(i));
+            }
+            return slots;
+        }
+        throw new IllegalArgumentException(
+                key + " must be an array of slot indexes, got " + describe(value));
+    }
+
+    public static <E extends Enum<E>> E asEnum(Class<E> type, String key, Object value) {
+        if (value == null) {
+            throw new IllegalArgumentException(key + " must not be null");
+        }
+        String name = String.valueOf(value).trim();
+        try {
+            return Enum.valueOf(type, name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    key + " must be one of " + enumNames(type) + ", got " + name);
+        }
+    }
+
+    public static <E extends Enum<E>> E asNullableEnum(Class<E> type, String key, Object value) {
+        return value == null ? null : asEnum(type, key, value);
+    }
+
+    private static <E extends Enum<E>> String enumNames(Class<E> type) {
+        StringBuilder names = new StringBuilder();
+        for (E constant : type.getEnumConstants()) {
+            if (names.length() > 0) {
+                names.append('/');
+            }
+            names.append(constant.name().toLowerCase(Locale.ROOT));
+        }
+        return names.toString();
+    }
+
+    private static String describe(Object value) {
+        return value == null ? "null" : value.getClass().getSimpleName();
     }
 
     private record Field<T>(BiFunction<String, Object, Object> parser, BiConsumer<T, Object> setter) {

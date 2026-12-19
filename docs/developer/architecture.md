@@ -45,7 +45,7 @@ ServerTickEvent(END)
                                         └ handler → API.*
 
 API.IO.transfer
-  └ TransferConfigs.from(cfg) → 冻结的 TransferConfig 快照
+  └ TransferConfig.from(cfg) → 冻结的 TransferConfig 快照
       └ StoragePort.openPort ──PortCache──> ResourcePort
           └ TransferPlanner.plan   // all simulate calls, produces List<Move>
               └ TransferExecutor   // per Move: extract → insert, fail-fast
@@ -181,7 +181,7 @@ ServerTickEvent(END)
                                         └ 处理器 → API.*
 
 API.IO.transfer
-  └ TransferConfigs.from(cfg) → 冻结的 TransferConfig 快照
+  └ TransferConfig.from(cfg) → 冻结的 TransferConfig 快照
       └ StoragePort.openPort ──PortCache──> ResourcePort
           └ TransferPlanner.plan   // 全部 simulate，产出 List<Move>
               └ TransferExecutor   // 逐 Move：extract → insert，失败即停
