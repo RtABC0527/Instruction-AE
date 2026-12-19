@@ -1,6 +1,5 @@
 package com.github.rtabc.instruction_ae.program.services.resource.resource;
 
-import javax.annotation.Nullable;
 import java.util.*;
 
 public class ResourceType {

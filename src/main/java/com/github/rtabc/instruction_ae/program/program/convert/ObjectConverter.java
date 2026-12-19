@@ -91,20 +91,54 @@ public final class ObjectConverter<T> {
         throw new IllegalArgumentException(key + " must be a number, got " + describe(value));
     }
 
-    /** Accepts an {@code int[]} or a {@link List} of numbers; {@code null} stays {@code null}. */
-    public static int[] asSlots(String key, Object value) {
+    /** Accepts a {@link Number} or a string that parses as an int. */
+    public static int asInt(String key, Object value) {
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        if (value instanceof String text) {
+            try {
+                return Integer.parseInt(text.trim());
+            } catch (NumberFormatException ignored) {
+                // fall through to the error below
+            }
+        }
+        throw new IllegalArgumentException(key + " must be a number, got " + describe(value));
+    }
+
+    /** Accepts an {@code long[]} or a {@link List} of numbers; {@code null} stays {@code null}. */
+    public static long[] asLongArray(String key, Object value) {
         if (value == null) {
             return null;
         }
-        if (value instanceof int[] slots) {
-            return slots.clone();
+        if (value instanceof long[] longs) {
+            return longs.clone();
         }
         if (value instanceof List<?> list) {
-            int[] slots = new int[list.size()];
+            long[] longs = new long[list.size()];
             for (int i = 0; i < list.size(); i++) {
-                slots[i] = (int) asLong(key + "[" + i + "]", list.get(i));
+                longs[i] = (long) asLong(key + "[" + i + "]", list.get(i));
             }
-            return slots;
+            return longs;
+        }
+        throw new IllegalArgumentException(
+                key + " must be an array of numbers, got " + describe(value));
+    }
+
+    /** Accepts an {@code int[]} or a {@link List} of numbers; {@code null} stays {@code null}. */
+    public static int[] asIntArray(String key, Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof int[] ints) {
+            return ints.clone();
+        }
+        if (value instanceof List<?> list) {
+            int[] ints = new int[list.size()];
+            for (int i = 0; i < list.size(); i++) {
+                ints[i] = (int) asInt(key + "[" + i + "]", list.get(i));
+            }
+            return ints;
         }
         throw new IllegalArgumentException(
                 key + " must be an array of slot indexes, got " + describe(value));
@@ -127,10 +161,21 @@ public final class ObjectConverter<T> {
         return value == null ? null : asEnum(type, key, value);
     }
 
+    public static String asString(String key, Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof String str) {
+            return str;
+        }
+        throw new IllegalArgumentException(
+                key + " must be a string, got " + describe(value));
+    }
+
     private static <E extends Enum<E>> String enumNames(Class<E> type) {
         StringBuilder names = new StringBuilder();
         for (E constant : type.getEnumConstants()) {
-            if (names.length() > 0) {
+            if (!names.isEmpty()) {
                 names.append('/');
             }
             names.append(constant.name().toLowerCase(Locale.ROOT));

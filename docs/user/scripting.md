@@ -64,6 +64,19 @@ API.resource.energy(500)                        // FE
 API.resource.resource("minecraft:iron_ingot", 64)   // infers the type
 ```
 
+Or pass the resource as an object to `transfer` directly:
+
+```js
+API.IO.transfer(src, dst, { id: "minecraft:iron_ingot", amount: 64 });
+API.IO.transfer(src, dst, { type: "fluid", id: "minecraft:water", amount: 1000 });
+API.IO.transfer(src, dst, { type: "energy", amount: 500 });
+```
+
+- `id` is the full resource id (`minecraft:iron_ingot`); when you give `type`, it can be
+  either that id or just the path (`iron_ingot`).
+- Without `type` the id is looked up as an item unless it starts with `item:`, `fluid:` ...
+- `count` is accepted as an alias for `amount`.
+
 The amount must be greater than zero, otherwise it throws.
 
 ## 5. Transferring
@@ -214,6 +227,18 @@ API.resource.fluid("minecraft:water", 1000)     // 流体（mB）
 API.resource.energy(500)                        // FE
 API.resource.resource("minecraft:iron_ingot", 64)   // 自动识别类型
 ```
+
+也可以直接传对象给 `transfer`：
+
+```js
+API.IO.transfer(src, dst, { id: "minecraft:iron_ingot", amount: 64 });
+API.IO.transfer(src, dst, { type: "fluid", id: "minecraft:water", amount: 1000 });
+API.IO.transfer(src, dst, { type: "energy", amount: 500 });
+```
+
+- `id` 是完整资源 id（`minecraft:iron_ingot`）；给了 `type` 时可以写完整 id，也可以只写路径（`iron_ingot`）。
+- 没给 `type` 时按物品查；`item:` / `fluid:` 开头则按前缀识别类型。
+- `count` 可作为 `amount` 的别名。
 
 数量必须大于 0，否则直接抛错。
 

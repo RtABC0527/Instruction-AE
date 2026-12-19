@@ -77,12 +77,12 @@ public final class ItemBlockPort implements ResourcePort {
     }
 
     private long rawInsert(ResourceStack stack, TransferConfig config, boolean simulate) {
-        if (insertHandler == null || !(stack.getKey() instanceof ItemResourceKey key)) {
+        if (insertHandler == null || !(stack.key() instanceof ItemResourceKey key)) {
             return 0L;
         }
 
         int maxPerStack = key.getMaxStackSize();
-        long remaining = stack.getAmount();
+        long remaining = stack.amount();
         long inserted = 0;
 
         while (remaining > 0) {
@@ -114,12 +114,12 @@ public final class ItemBlockPort implements ResourcePort {
     }
 
     private long rawExtract(ResourceStack stack, TransferConfig config, boolean simulate) {
-        if (extractHandler == null || !(stack.getKey() instanceof ItemResourceKey key)) {
+        if (extractHandler == null || !(stack.key() instanceof ItemResourceKey key)) {
             return 0L;
         }
 
         ItemStack filter = key.toStack(1);
-        long limit = stack.getAmount();
+        long limit = stack.amount();
         long found = 0;
 
         for (int slot : slots(config.getExtractSlots(), extractHandler.getSlots())) {

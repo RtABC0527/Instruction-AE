@@ -38,7 +38,8 @@ public class IOAPI {
     }
 
     @HostAccess.Export
-    public TransferResult transfer(StoragePort src, StoragePort dst, ResourceStack stack, Object cfg) {
+    public TransferResult transfer(StoragePort src, StoragePort dst, Object s, Object cfg) {
+        ResourceStack stack = ResourceStack.from(s);
         Optional<TransferResult> pre = precheck(stack);
         if (pre.isPresent()) {
             return pre.get();
@@ -49,7 +50,8 @@ public class IOAPI {
     }
 
     @HostAccess.Export
-    public TransferResult transfer(StoragePort[] srcs, StoragePort dst, ResourceStack stack, Object cfg) {
+    public TransferResult transfer(StoragePort[] srcs, StoragePort dst, Object s, Object cfg) {
+        ResourceStack stack = ResourceStack.from(s);
         Optional<TransferResult> pre = precheck(stack);
         if (pre.isPresent()) {
             return pre.get();
@@ -60,7 +62,8 @@ public class IOAPI {
     }
 
     @HostAccess.Export
-    public TransferResult transfer(StoragePort src, StoragePort[] dsts, ResourceStack stack, Object cfg) {
+    public TransferResult transfer(StoragePort src, StoragePort[] dsts, Object s, Object cfg) {
+        ResourceStack stack = ResourceStack.from(s);
         Optional<TransferResult> pre = precheck(stack);
         if (pre.isPresent()) {
             return pre.get();
@@ -71,7 +74,8 @@ public class IOAPI {
     }
 
     @HostAccess.Export
-    public TransferResult transfer(StoragePort[] srcs, StoragePort[] dsts, ResourceStack stack, Object cfg) {
+    public TransferResult transfer(StoragePort[] srcs, StoragePort[] dsts, Object s, Object cfg) {
+        ResourceStack stack = ResourceStack.from(s);
         Optional<TransferResult> pre = precheck(stack);
         if (pre.isPresent()) {
             return pre.get();
@@ -126,10 +130,7 @@ public class IOAPI {
             return new ResourceResult(null, "Null port");
         }
         Optional<ResourcePort> opened = port.openPort(ctx.level(), stack.getType(), config, portCache);
-        if (opened.isEmpty()) {
-            return new ResourceResult(null, "Untransferrable port: " + port.describe());
-        }
-        return new ResourceResult(opened.get(), null);
+        return opened.map(resourcePort -> new ResourceResult(resourcePort, null)).orElseGet(() -> new ResourceResult(null, "Untransferrable port: " + port.describe()));
     }
 
     private static List<StoragePort> asList(StoragePort[] ports) {
@@ -137,9 +138,7 @@ public class IOAPI {
             return List.of();
         }
         List<StoragePort> list = new ArrayList<>(ports.length);
-        for (StoragePort port : ports) {
-            list.add(port);
-        }
+        Collections.addAll(list, ports);
         return list;
     }
 

@@ -8,28 +8,46 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
 
-public final class ItemResourceKey implements ResourceKey {
-    private final AEItemKey delegate;
-
+public record ItemResourceKey(AEItemKey delegate) implements ResourceKey {
     public ItemResourceKey(AEItemKey delegate) {
         this.delegate = Objects.requireNonNull(delegate);
     }
 
-    @Override public ResourceType getType() { return ResourceType.ITEM; }
-    @Override public String getID() { return delegate.getId().toString(); }
-    @Override public String getDisplayName() { return delegate.getDisplayName().getString(); }
+    @Override
+    public ResourceType getType() {
+        return ResourceType.ITEM;
+    }
 
-    public int getMaxStackSize() { return delegate.getMaxStackSize(); }
+    @Override
+    public String getID() {
+        return delegate.getId().toString();
+    }
 
-    public AEItemKey getDelegate() { return delegate; }
+    @Override
+    public String getDisplayName() {
+        return delegate.getDisplayName().getString();
+    }
+
+    public int getMaxStackSize() {
+        return delegate.getMaxStackSize();
+    }
+
     public ItemStack toStack(long amount) {
         return delegate.toStack((int) Math.min(amount, getMaxStackSize()));
     }
-    @Override public AEKey toAEKey() { return delegate; }
 
-    @Override public boolean equals(Object o) {
+    @Override
+    public AEKey toAEKey() {
+        return delegate;
+    }
+
+    @Override
+    public boolean equals(Object o) {
         return o instanceof ItemResourceKey k && delegate.equals(k.delegate);
     }
-    @Override public int hashCode() { return delegate.hashCode(); }
-    @Override public String toString() { return getID(); }
+
+    @Override
+    public String toString() {
+        return getID();
+    }
 }

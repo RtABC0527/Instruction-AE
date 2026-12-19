@@ -76,11 +76,11 @@ public final class FluidBlockPort implements ResourcePort {
     }
 
     private long rawInsert(ResourceStack stack, boolean simulate) {
-        if (insertHandler == null || !(stack.getKey() instanceof FluidResourceKey key)) {
+        if (insertHandler == null || !(stack.key() instanceof FluidResourceKey key)) {
             return 0L;
         }
 
-        long remaining = stack.getAmount();
+        long remaining = stack.amount();
         long inserted = 0;
 
         while (remaining > 0) {
@@ -107,11 +107,11 @@ public final class FluidBlockPort implements ResourcePort {
     }
 
     private long rawExtract(ResourceStack stack, boolean simulate) {
-        if (extractHandler == null || !(stack.getKey() instanceof FluidResourceKey key)) {
+        if (extractHandler == null || !(stack.key() instanceof FluidResourceKey key)) {
             return 0L;
         }
 
-        long remaining = stack.getAmount();
+        long remaining = stack.amount();
         long extracted = 0;
 
         while (remaining > 0) {

@@ -45,17 +45,17 @@ public final class MEStoragePort implements ResourcePort {
     }
 
     private long rawOperate(ResourceStack stack, Actionable actionable, boolean insert) {
-        if (storage == null || stack.getKey() == null) {
+        if (storage == null || stack.key() == null) {
             return 0L;
         }
 
-        AEKey key = stack.getKey().toAEKey();
+        AEKey key = stack.key().toAEKey();
         if (key == null) {
             return 0L;
         }
 
         return insert
-                ? storage.insert(key, stack.getAmount(), actionable, IActionSource.empty())
-                : storage.extract(key, stack.getAmount(), actionable, IActionSource.empty());
+                ? storage.insert(key, stack.amount(), actionable, IActionSource.empty())
+                : storage.extract(key, stack.amount(), actionable, IActionSource.empty());
     }
 }

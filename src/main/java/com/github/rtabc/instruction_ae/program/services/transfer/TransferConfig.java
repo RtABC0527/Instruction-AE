@@ -32,9 +32,9 @@ public final class TransferConfig {
                     .key("extractSide",
                             (key, value) -> ObjectConverter.asNullableEnum(Direction.class, key, value),
                             (config, value) -> config.extractSide((Direction) value))
-                    .key("insertSlots", ObjectConverter::asSlots,
+                    .key("insertSlots", ObjectConverter::asIntArray,
                             (config, value) -> config.insertSlots((int[]) value))
-                    .key("extractSlots", ObjectConverter::asSlots,
+                    .key("extractSlots", ObjectConverter::asIntArray,
                             (config, value) -> config.extractSlots((int[]) value))
                     .key("strategy",
                             (key, value) -> ObjectConverter.asEnum(TransferStrategy.class, key, value),

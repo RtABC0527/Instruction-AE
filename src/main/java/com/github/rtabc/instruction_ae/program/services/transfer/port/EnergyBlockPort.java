@@ -74,14 +74,14 @@ public final class EnergyBlockPort implements ResourcePort {
     }
 
     private long rawInsert(ResourceStack stack, boolean simulate) {
-        if (insertStorage == null || !(stack.getKey() instanceof EnergyResourceKey)) {
+        if (insertStorage == null || !(stack.key() instanceof EnergyResourceKey)) {
             return 0L;
         }
         if (!insertStorage.canReceive()) {
             return 0L;
         }
 
-        long remaining = stack.getAmount();
+        long remaining = stack.amount();
         long inserted = 0;
 
         while (remaining > 0) {
@@ -102,14 +102,14 @@ public final class EnergyBlockPort implements ResourcePort {
     }
 
     private long rawExtract(ResourceStack stack, boolean simulate) {
-        if (extractStorage == null || !(stack.getKey() instanceof EnergyResourceKey)) {
+        if (extractStorage == null || !(stack.key() instanceof EnergyResourceKey)) {
             return 0L;
         }
         if (!extractStorage.canExtract()) {
             return 0L;
         }
 
-        long remaining = stack.getAmount();
+        long remaining = stack.amount();
         long extracted = 0;
 
         while (remaining > 0) {

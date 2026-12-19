@@ -39,7 +39,7 @@ public final class TransferPlanner {
             return TransferPlan.empty();
         }
 
-        long total = want.getAmount();
+        long total = want.amount();
 
         long maxMoves = budget.remainingOperations();
         List<TransferPlan.Move> moves = new ArrayList<>();
