@@ -40,22 +40,6 @@ license="MIT"
     ordering="AFTER"
     side="BOTH"
 
-
-[[dependencies.instruction_ae]]
-    modId="guideme"
-    mandatory=true
-    versionRange="[20.1.7,20.2.0)"
-    ordering="AFTER"
-    side="BOTH"
-
-
-[[dependencies.instruction_ae]]
-    modId="glodium"
-    mandatory=true
-    versionRange="[1.0,)"
-    ordering="AFTER"
-    side="BOTH"
-
 [[dependencies.instruction_ae]]
     modId="graaljs"
     mandatory=true

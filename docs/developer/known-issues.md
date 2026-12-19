@@ -15,7 +15,6 @@ Ordered by impact. Check this list before touching related code.
 | 9 | `ProgramEventLoop` | Empty shell; useless since the event model landed, can be deleted |
 | 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` are unused but still mandatory; `ae2guide` resources are not registered |
 | 11 | `ProgramRuntime` | Assumes it is only called from the server thread and asserts nothing; another thread touching it kills Graal |
-| 12 | `src/generated/resources` | Committed datagen output; after an id change it must be regenerated with `./gradlew runData` |
 
 There are **no automated tests**; after any change run the checklist in
 [extending.md](extending.md) section 5.
@@ -39,6 +38,5 @@ There are **no automated tests**; after any change run the checklist in
 | 9 | `ProgramEventLoop` | 空壳类，事件模型落地后已无用途，可以删 |
 | 10 | `build.gradle` | `guideme` / `glodium` / `super-factory-manager` 实际未使用却仍是强制依赖；`ae2guide` 资源未注册 |
 | 11 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
-| 12 | `src/generated/resources` | 由 datagen 生成并提交进仓库，改 id 后必须重跑 `./gradlew runData` |
 
 没有列在这里但值得记住的：**没有自动化测试**，改动后按 [extending.md](extending.md) 第 5 节手测。
