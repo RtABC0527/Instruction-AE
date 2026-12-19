@@ -13,7 +13,7 @@ Ordered by impact. Check this list before touching related code.
 | 7 | `JavaScriptSession` | Handler exceptions are only logged; players see nothing. A watchdog interrupt silently loses state |
 | 8 | `src/main/resources/.../ae2guide` | The guide resources exist but are never registered |
 | 9 | `ProgramRuntime` | Assumes it is only called from the server thread and asserts nothing; another thread touching it kills Graal |
-| 10 | `ProgramScheduler` | No cross-controller per-tick budget or fairness: per-runtime budgets can add up, and `drain()` handles the whole queue at once |
+| 10 | `EventQueue` | When full it always drops the oldest event; one-shot/non-tick events can be lost (tick is coalesced before queueing) |
 
 There are **no automated tests**; after any change run the checklist in
 [extending.md](extending.md) section 5.
@@ -35,6 +35,6 @@ There are **no automated tests**; after any change run the checklist in
 | 7 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
 | 8 | `src/main/resources/.../ae2guide` | 引导资源存在，但从未注册 |
 | 9 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
-| 10 | `ProgramScheduler` | 没有跨控制器的单 tick 总预算和公平调度：各 runtime 预算会叠加，且 `drain()` 一次处理完整队列 |
+| 10 | `EventQueue` | 满了总是丢最旧事件；一次性/非 tick 事件可能丢失（tick 在入队前已合并） |
 
 没有列在这里但值得记住的：**没有自动化测试**，改动后按 [extending.md](extending.md) 第 5 节手测。

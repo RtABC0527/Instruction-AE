@@ -3,8 +3,10 @@ package com.github.rtabc.instruction_ae.program.runtime;
 import com.github.rtabc.instruction_ae.InstructionAE;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
 import com.github.rtabc.instruction_ae.program.event.ProgramTickEvent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -14,6 +16,11 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * The one and only place that decides "some controller may run now".
  *
@@ -21,9 +28,11 @@ import org.slf4j.LoggerFactory;
  * arithmetic, the scheduler walks the registry once per server tick, publishes a
  * {@link ProgramTickEvent} to runtimes that are due, and drains their queues.</p>
  *
- * <p>P0 measures but never cuts: the documented per-runtime slice is not enforced yet, because
- * a script that legitimately takes 6 ms would be truncated and the "identical to the old
- * behavior" goal would be lost.</p>
+ * <p>Script work is bounded twice: one runtime gets at most
+ * {@link #MAX_DISPATCHES_PER_RUNTIME} events per pass, and all runtimes share a
+ * {@link #TICK_SCRIPT_BUDGET_NANOS} budget for the tick (40 ms, 10 ms under a full 50 ms tick).
+ * Once the budget is gone, remaining events stay queued. The starting point rotates each pass so
+ * a busy controller cannot permanently push others out.</p>
  */
 @Mod.EventBusSubscriber(modid = InstructionAE.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ProgramScheduler {
@@ -32,7 +41,17 @@ public final class ProgramScheduler {
 
     /** Soft budget used for logging. */
     private static final long TICK_WARN_NANOS = 20_000_000L;
+    /**
+     * Total time all runtimes may spend in script dispatch during one server tick. A full tick
+     * is 50 ms, so this leaves 10 ms for the rest of the server.
+     */
+    private static final long TICK_SCRIPT_BUDGET_NANOS = 40_000_000L;
+    /** Events one runtime may have dispatched in a single scheduler pass. */
+    private static final int MAX_DISPATCHES_PER_RUNTIME = 8;
     private static final long WARN_COOLDOWN_TICKS = 200L;
+
+    /** Where the round-robin pass starts next time, per dimension. */
+    private static final Map<ResourceKey<Level>, Integer> NEXT_RUNTIME = new HashMap<>();
 
     private static long lastWarnTick = Long.MIN_VALUE;
     private static long lastTickNanos;
@@ -56,7 +75,10 @@ public final class ProgramScheduler {
         int dispatched = 0;
 
         for (ServerLevel level : server.getAllLevels()) {
-            dispatched += tickLevel(level);
+            if (scriptBudgetExhausted(start)) {
+                break;
+            }
+            dispatched += tickLevel(level, start);
         }
 
         long elapsed = System.nanoTime() - start;
@@ -72,13 +94,31 @@ public final class ProgramScheduler {
         }
     }
 
-    private static int tickLevel(ServerLevel level) {
+    private static int tickLevel(ServerLevel level, long startNanos) {
         long gameTime = level.getGameTime();
         int dispatched = 0;
 
-        for (ProgramRuntime runtime : ProgramRuntimeRegistry.all(level)) {
+        List<ProgramRuntime> runtimes = new ArrayList<>(ProgramRuntimeRegistry.all(level));
+        ResourceKey<Level> dimension = level.dimension();
+        if (runtimes.isEmpty()) {
+            NEXT_RUNTIME.remove(dimension);
+            return 0;
+        }
+
+        int size = runtimes.size();
+        int start = Math.floorMod(NEXT_RUNTIME.getOrDefault(dimension, 0), size);
+        int processed = 0;
+
+        for (int i = 0; i < size; i++) {
+            if (scriptBudgetExhausted(startNanos)) {
+                break;
+            }
+
+            ProgramRuntime runtime = runtimes.get((start + i) % size);
+
             if (runtime.blockEntity().isRemoved()) {
                 ProgramRuntimeRegistry.unregister(runtime.blockEntity());
+                processed++;
                 continue;
             }
 
@@ -86,6 +126,7 @@ public final class ProgramScheduler {
             if (!runtime.isRunnable()) {
                 // Stale ticks are meaningless once the runtime is idle again.
                 runtime.queue().clear();
+                processed++;
                 continue;
             }
 
@@ -93,22 +134,38 @@ public final class ProgramScheduler {
                 EventBus.get().publish(runtime, new ProgramTickEvent(gameTime, runtime.nextSequence()));
             }
 
-            dispatched += runtime.drain();
+            // One event at a time, so the shared budget is checked between events.
+            int handled = 0;
+            while (handled < MAX_DISPATCHES_PER_RUNTIME
+                    && !runtime.queue().isEmpty()
+                    && !scriptBudgetExhausted(startNanos)) {
+                dispatched += runtime.drain(1);
+                handled++;
+            }
+            processed++;
         }
 
+        NEXT_RUNTIME.put(dimension, (start + processed) % size);
         return dispatched;
+    }
+
+    /** Elapsed-time check, immune to the wrap-around of absolute nanoTime deadlines. */
+    private static boolean scriptBudgetExhausted(long startNanos) {
+        return System.nanoTime() - startNanos >= TICK_SCRIPT_BUDGET_NANOS;
     }
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             ProgramRuntimeRegistry.clearLevel(level.dimension());
+            NEXT_RUNTIME.remove(level.dimension());
         }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         ProgramRuntimeRegistry.clearAll();
+        NEXT_RUNTIME.clear();
         EventBus.get().clear();
     }
 

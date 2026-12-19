@@ -85,7 +85,7 @@ API.IO.transfer
 | `TickSchedule` | Pure `phaseOf(hash)` / `isDue(gameTime, phase)` |
 | `ProgramRuntime` | Per-controller state: phase, queue, session, subscription, revision |
 | `ProgramRuntimeRegistry` | `dimension + pos → runtime`, idempotent register/unregister, level cleanup |
-| `ProgramScheduler` | The single server tick hook: publish, drain, measure |
+| `ProgramScheduler` | The single server tick hook: publish, drain, enforce the shared 40 ms script budget, round-robin between runtimes |
 
 ### Language and sessions
 
@@ -221,7 +221,7 @@ API.IO.transfer
 | `TickSchedule` | `phaseOf(hash)` / `isDue(gameTime, phase)` 纯函数 |
 | `ProgramRuntime` | 一台控制器的运行态：相位、队列、会话、订阅、revision |
 | `ProgramRuntimeRegistry` | `维度 + 坐标 → runtime`，幂等注册/注销、关卡清理 |
-| `ProgramScheduler` | 唯一的服务端 tick 钩子，负责发事件、drain、耗时统计 |
+| `ProgramScheduler` | 唯一的服务端 tick 钩子，负责发事件、drain、40 毫秒共享脚本预算、runtime 间轮转 |
 
 ### 语言与会话
 

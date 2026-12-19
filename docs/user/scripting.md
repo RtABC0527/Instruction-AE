@@ -142,6 +142,8 @@ Read only. ME cannot be used as a `transfer` endpoint yet.
 |---|---|
 | Time per dispatch | `10 + speed cards` ms |
 | Operations per dispatch | `200 + 10 × speed cards` |
+| Scheduler script budget per server tick | 40 ms shared by all controllers |
+| Events per controller per tick | 8 |
 | Log lines | 1000 |
 | Event queue | 256 per controller, oldest dropped when full |
 
@@ -149,6 +151,8 @@ Read only. ME cannot be used as a `transfer` endpoint yet.
 - Infinite loop: the watchdog interrupts at `budget + 200ms`, the **session is discarded** and rebuilt
   next tick (variables reset).
 - Handler exception: logged, session survives, the next event continues.
+- Once the shared per-tick budget is used, remaining events stay queued for the next tick; the
+  starting controller rotates every pass. A single dispatch is still bounded by its own watchdog.
 
 ## 9. Common errors
 
@@ -304,12 +308,16 @@ API.ME.has("minecraft:iron_ingot");
 |---|---|
 | 单次处理时间 | `10 + 速度卡数` 毫秒 |
 | 单次处理操作数 | `200 + 10 × 速度卡数` |
+| 调度器每 tick 脚本预算 | 40 毫秒（所有控制器共享） |
+| 每台控制器每 tick 处理事件 | 8 条 |
 | 日志行数 | 1000 |
 | 事件队列 | 每台控制器 256 条，满了丢最旧 |
 
 - 超预算：中断**本次**处理，会话和变量保留。
 - 死循环：看门狗在 `预算 + 200ms` 时打断，**会话作废**，下个 tick 重建（变量清零）。
 - 处理器抛异常：只记日志，会话保留，下一个事件继续。
+- 共享的每 tick 预算用完后，未处理事件留在队列里等下一个 tick；每轮轮转起始控制器。
+  单次派发仍受自己的看门狗限制。
 
 ## 9. 常见错误
 

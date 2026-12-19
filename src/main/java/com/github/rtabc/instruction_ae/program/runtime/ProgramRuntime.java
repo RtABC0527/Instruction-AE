@@ -196,9 +196,18 @@ public final class ProgramRuntime implements ProgramEventSink {
 
     /** Drains the queue. Returns the number of events dispatched. */
     public int drain() {
+        return drain(Integer.MAX_VALUE);
+    }
+
+    /**
+     * Drains at most {@code maxEvents} events; the rest stay queued for the next scheduler pass.
+     *
+     * @return the number of events dispatched
+     */
+    public int drain(int maxEvents) {
         int dispatched = 0;
         ProgramEvent event;
-        while ((event = queue.poll()) != null) {
+        while (dispatched < maxEvents && (event = queue.poll()) != null) {
             dispatch(event);
             dispatched++;
         }
