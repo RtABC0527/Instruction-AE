@@ -43,7 +43,6 @@ public class API {
         throw new ProgramStopException("Script stopped");
     }
 
-    @HostAccess.Export
     /** Writes to the server log through the context, so the log-line budget applies. */
     @HostAccess.Export
     public void log(String message) {ctx.log(message);}//TODO Show it to player

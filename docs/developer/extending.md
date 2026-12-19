@@ -96,7 +96,7 @@ The log should only show entries on state changes, not every tick.
 
 1. Add the field + getter + fluent setter to `TransferConfig` (return `this`, call `checkMutable()`).
 2. Copy the new field in `TransferConfig.copy()` — that is what `freeze()` snapshots.
-3. Add a branch to the `switch` in `TransferConfigs.fromMap` and update `KNOWN_KEYS`.
+3. Register the key with `.key(name, parser, setter)` on `TransferConfigs.CONVERTER` and extend `KNOWN_KEYS`.
 4. Snapshot at the `IOAPI` entry; never read the script's builder inside planner/executor.
 
 ---
@@ -208,7 +208,7 @@ public void dispatch(ProgramEvent event) {
 
 1. `TransferConfig` 加字段 + getter + fluent setter（返回 `this`，setter 里先 `checkMutable()`）。
 2. 在 `TransferConfig.copy()` 里复制新字段——`freeze()` 靠它做快照。
-3. `TransferConfigs.fromMap` 的 `switch` 加分支，并更新 `KNOWN_KEYS`。
+3. 在 `TransferConfigs.CONVERTER` 上用 `.key(name, parser, setter)` 注册该键，并更新 `KNOWN_KEYS`。
 4. 快照点仍在 `IOAPI` 入口，planner/executor 不读脚本手里的 builder。
 
 ---

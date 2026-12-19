@@ -80,15 +80,15 @@ public final class TransferExecutor {
             TransferResult.FailureReason why = reason == TransferResult.FailureReason.NONE
                     ? TransferResult.FailureReason.NO_MOVES
                     : reason;
-            return build(config, want, TransferResult.Status.FAILED, 0L, lost, failedAt, why);
+            return build(cfg, want, TransferResult.Status.FAILED, 0L, lost, failedAt, why);
         }
 
         if (reason == TransferResult.FailureReason.NONE && moved >= planned) {
-            return build(config, want, TransferResult.Status.SUCCESS, moved, 0L, -1,
+            return build(cfg, want, TransferResult.Status.SUCCESS, moved, 0L, -1,
                     TransferResult.FailureReason.NONE);
         }
 
-        return build(config, want, TransferResult.Status.PARTIAL, moved, lost, failedAt, reason);
+        return build(cfg, want, TransferResult.Status.PARTIAL, moved, lost, failedAt, reason);
     }
 
     private static TransferResult build(TransferConfig cfg,

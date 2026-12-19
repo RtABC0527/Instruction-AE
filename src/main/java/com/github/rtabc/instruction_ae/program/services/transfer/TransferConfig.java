@@ -11,11 +11,10 @@ import javax.annotation.Nullable;
  *
  * <p>A script builds a mutable one through {@code API.transcfg.cfg()} or an object literal.
  * Before planning starts it is {@linkplain #freeze() frozen}: planning, execution and the
- * result all share one immutable snapshot, so editing the builder afterwards cannot change a
+ * result all share one immutable snapshot, so editing the builder afterward cannot change a
  * transfer that was already submitted.</p>
  */
 public final class TransferConfig {
-
     private long batchMax = Long.MAX_VALUE;
     @Nullable private Direction insertSide;
     @Nullable private int[] insertSlots;
@@ -152,4 +151,6 @@ public final class TransferConfig {
         PRIORITY,
         RANDOM
     }
+
+
 }

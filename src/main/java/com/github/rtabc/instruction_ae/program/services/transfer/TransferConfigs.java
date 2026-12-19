@@ -1,10 +1,10 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
+import com.github.rtabc.instruction_ae.program.program.convert.ObjectConverter;
 import net.minecraft.core.Direction;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Builds a {@link TransferConfig} from whatever a script passes in.
@@ -24,52 +24,32 @@ public final class TransferConfigs {
     private static final String KNOWN_KEYS =
             "batchMax, insertSide, extractSide, insertSlots, extractSlots, strategy";
 
-    private TransferConfigs() {
-    }
+    private static final ObjectConverter<TransferConfig> CONVERTER =
+            new ObjectConverter.Builder<>(TransferConfig.class, TransferConfig::new)
+                    .key("batchMax", TransferConfigs::asLong,
+                            (config, value) -> config.batchMax((Long) value))
+                    .key("insertSide", TransferConfigs::asDirection,
+                            (config, value) -> config.insertSide((Direction) value))
+                    .key("extractSide", TransferConfigs::asDirection,
+                            (config, value) -> config.extractSide((Direction) value))
+                    .key("insertSlots", TransferConfigs::asSlots,
+                            (config, value) -> config.insertSlots((int[]) value))
+                    .key("extractSlots", TransferConfigs::asSlots,
+                            (config, value) -> config.extractSlots((int[]) value))
+                    .key("strategy", TransferConfigs::asStrategy,
+                            (config, value) -> config.strategy((String) value))
+                    .finisher(TransferConfig::freeze)
+                    .unknownKeysMessage("unknown config key: %s (expected " + KNOWN_KEYS + ")")
+                    .typeMessage("transfer config must be an object with keys " + KNOWN_KEYS + ", got %s")
+                    .build();
+
+    private TransferConfigs() {}
 
     public static TransferConfig from(Object raw) {
-        if (raw == null) {
-            return new TransferConfig().freeze();
-        }
-        if (raw instanceof TransferConfig config) {
-            // Freeze a copy: the script keeps its mutable builder, the transfer keeps a snapshot.
-            return config.freeze();
-        }
-        if (raw instanceof Map<?, ?> map) {
-            return fromMap(map).freeze();
-        }
-        throw new IllegalArgumentException(
-                "transfer config must be an object with keys " + KNOWN_KEYS
-                        + ", got " + raw.getClass().getSimpleName());
+        return CONVERTER.from(raw);
     }
 
-    private static TransferConfig fromMap(Map<?, ?> map) {
-        TransferConfig config = new TransferConfig();
-
-        for (Map.Entry<?, ?> entry : map.entrySet()) {
-            String key = normalize(String.valueOf(entry.getKey()));
-            Object value = entry.getValue();
-
-            switch (key) {
-                case "batchmax" -> config.batchMax(asLong(entry.getKey(), value));
-                case "insertside" -> config.insertSide(asDirection(entry.getKey(), value));
-                case "extractside" -> config.extractSide(asDirection(entry.getKey(), value));
-                case "insertslots" -> config.insertSlots(asSlots(entry.getKey(), value));
-                case "extractslots" -> config.extractSlots(asSlots(entry.getKey(), value));
-                case "strategy" -> config.strategy(asStrategy(entry.getKey(), value));
-                default -> throw new IllegalArgumentException(
-                        "unknown config key: " + entry.getKey() + " (expected " + KNOWN_KEYS + ")");
-            }
-        }
-
-        return config;
-    }
-
-    private static String normalize(String key) {
-        return key.trim().toLowerCase(Locale.ROOT).replace("_", "");
-    }
-
-    private static long asLong(Object key, Object value) {
+    private static long asLong(String key, Object value) {
         if (value instanceof Number number) {
             return number.longValue();
         }
@@ -83,7 +63,7 @@ public final class TransferConfigs {
         throw new IllegalArgumentException(key + " must be a number, got " + describe(value));
     }
 
-    private static Direction asDirection(Object key, Object value) {
+    private static Direction asDirection(String key, Object value) {
         if (value == null) {
             return null;
         }
@@ -97,7 +77,7 @@ public final class TransferConfigs {
                 key + " must be one of up/down/north/south/east/west, got " + name);
     }
 
-    private static int[] asSlots(Object key, Object value) {
+    private static int[] asSlots(String key, Object value) {
         if (value == null) {
             return null;
         }
@@ -115,7 +95,7 @@ public final class TransferConfigs {
                 key + " must be an array of slot indexes, got " + describe(value));
     }
 
-    private static String asStrategy(Object key, Object value) {
+    private static String asStrategy(String key, Object value) {
         if (value == null) {
             throw new IllegalArgumentException(key + " must not be null");
         }
