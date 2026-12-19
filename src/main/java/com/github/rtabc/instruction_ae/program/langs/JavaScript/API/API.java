@@ -45,7 +45,10 @@ public class API {
 
     /** Writes to the server log through the context, so the log-line budget applies. */
     @HostAccess.Export
-    public void log(String message) {ctx.log(message);}//TODO Show it to player
+    public void log(String message) {
+        ctx.budget().checkTime();
+        ctx.log(message);
+    }//TODO Show it to player
 
     // --- event registration -------------------------------------------------
 
@@ -70,12 +73,14 @@ public class API {
     /** {@code API.off(handle)}: remove a previously registered handler. */
     @HostAccess.Export
     public void off(EventRegistry.EventHandler handle) {
+        ctx.budget().checkTime();
         if (registry != null && handle != null) {
             registry.unregister(handle);
         }
     }
 
     private Object register(String topic, int intervalTicks, Value handler, boolean once) {
+        ctx.budget().checkTime();
         if (registry == null) {
             throw new IllegalStateException(
                     "API.on is only available when the program registers handlers at top level");

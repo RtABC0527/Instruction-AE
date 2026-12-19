@@ -13,6 +13,7 @@ public class TransConfigAPI {
 
     @HostAccess.Export
     public TransferConfig cfg(){
+        ctx.budget().checkTime();
         return new TransferConfig();
     }
 }
