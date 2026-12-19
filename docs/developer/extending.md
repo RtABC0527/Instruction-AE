@@ -71,6 +71,9 @@ The log should only show entries on state changes, not every tick.
 1. `ResourceType.register("xxx")` (see the existing `ITEM/FLUID/ENERGY`).
 2. Implement `ResourceKey` and `ResourceParser`, register the parser in `InstructionAE.commonSetup`.
 3. Implement a `ResourcePort` (or a factory) and register it in `ResourceTransferRegistries`.
+   `insert`/`extract` must return the amount actually changed, within `0..stack.amount()`;
+   `simulate*` must return how much that request would change, not the handler's total capacity.
+   The executor compensates when a port returns more than requested and reports the loss.
 4. Add a constructor to `ResourceAPI` (see `item()` / `fluid()` / `energy()`).
 5. Add language entries, recipes and documentation.
 
@@ -177,6 +180,8 @@ dispatch 结束时把 topic 加进订阅；没注册的控制器根本收不到�
 1. `ResourceType.register("xxx")`（`ResourceType` 里已有 `ITEM/FLUID/ENERGY` 的写法可参考）。
 2. 实现 `ResourceKey` 与 `ResourceParser`，在 `InstructionAE.commonSetup` 注册解析器。
 3. 实现 `ResourcePort`（或写一个工厂方法），在 `ResourceTransferRegistries.register(type, factory)` 注册。
+   `insert`/`extract` 必须返回真实变化量，且不超过 `stack.amount()`；`simulate*` 必须返回
+   「这次请求会变化多少」，不是 handler 的总容量。端口返回值超出请求量时，执行器会补偿并报告损失。
 4. 在 `ResourceAPI` 加一个构造入口（参考 `item()` / `fluid()` / `energy()`）。
 5. 补语言文件、配方与文档。
 

@@ -2,6 +2,8 @@ package com.github.rtabc.instruction_ae.program.services.transfer;
 
 import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -13,6 +15,8 @@ import java.util.List;
  * in {@code lost}.</p>
  */
 public final class TransferExecutor {
+
+    private static final Logger LOG = LoggerFactory.getLogger(TransferExecutor.class);
 
     private TransferExecutor() {
     }
@@ -40,31 +44,52 @@ public final class TransferExecutor {
             TransferPlan.Move move = moves.get(i);
 
             long requested = move.amount();
-            long got = move.from().extract(want.withAmount(requested), config);
-            if (got <= 0) {
+            long extracted = move.from().extract(want.withAmount(requested), config);
+            if (extracted <= 0) {
                 return stop(config, want, moved, plan.planned(), lost, i,
                         TransferResult.FailureReason.SRC_EMPTY);
             }
-            // A port that ignores its argument must not make the plan move more than asked.
-            got = Math.min(got, requested);
 
-            long put = move.to().insert(want.withAmount(got), config);
-            put = Math.min(Math.max(put, 0L), got);
+            // Clamping the *reported* amount does not undo an over-extraction: the source
+            // inventory really lost that much. Put the excess back and count what cannot return.
+            long excessLost = 0L;
+            if (extracted > requested) {
+                long excess = extracted - requested;
+                long returned = rollbackInsert(move.from(), want, excess, config);
+                excessLost = excess - returned;
+                lost += excessLost;
+                LOG.warn("Source port {} extracted {} for a request of {}; returned {}, lost {}",
+                        move.from().describe(), extracted, requested, returned, excessLost);
+            }
+            long got = Math.min(extracted, requested);
+
+            long rawPut = move.to().insert(want.withAmount(got), config);
+            boolean targetContractBroken = rawPut < 0 || rawPut > got;
+            if (targetContractBroken) {
+                LOG.warn("Target port {} returned {} for a request of {}",
+                        move.to().describe(), rawPut, got);
+            }
+            long put = Math.min(Math.max(rawPut, 0L), got);
             moved += put;
 
             if (put < got) {
                 long excess = got - put;
-                long rollback = 0L;
-                try {
-                    rollback = move.from().insert(want.withAmount(excess), config);
-                } catch (RuntimeException ignored) {
-                    // A failed rollback is handled as a loss and counted below.
-                }
-                lost += Math.max(0L, excess - rollback);
-                TransferResult.FailureReason reason = put == 0
-                        ? TransferResult.FailureReason.DST_REJECTED
-                        : TransferResult.FailureReason.ROLLBACK;
+                long returned = rollbackInsert(move.from(), want, excess, config);
+                lost += excess - returned;
+                TransferResult.FailureReason reason =
+                        (excessLost > 0 || targetContractBroken)
+                                ? TransferResult.FailureReason.PORT_CONTRACT
+                                : put == 0
+                                ? TransferResult.FailureReason.DST_REJECTED
+                                : TransferResult.FailureReason.ROLLBACK;
                 return stop(config, want, moved, plan.planned(), lost, i, reason);
+            }
+
+            if (excessLost > 0 || targetContractBroken) {
+                // The move itself is complete, but a port broke its contract. Stop here rather
+                // than run further moves on top of an unknown inventory change.
+                return stop(config, want, moved, plan.planned(), lost, i,
+                        TransferResult.FailureReason.PORT_CONTRACT);
             }
         }
 
@@ -90,11 +115,41 @@ public final class TransferExecutor {
         }
 
         if (reason == TransferResult.FailureReason.NONE && moved >= planned) {
+            if (lost > 0) {
+                return build(cfg, want, TransferResult.Status.PARTIAL, moved, lost, failedAt,
+                        TransferResult.FailureReason.PORT_CONTRACT);
+            }
             return build(cfg, want, TransferResult.Status.SUCCESS, moved, 0L, -1,
                     TransferResult.FailureReason.NONE);
         }
 
         return build(cfg, want, TransferResult.Status.PARTIAL, moved, lost, failedAt, reason);
+    }
+
+    /**
+     * Inserts a previously extracted amount back into its source and clamps the reported result.
+     *
+     * @return the amount actually returned, never more than {@code amount}
+     */
+    private static long rollbackInsert(ResourcePort port,
+                                       ResourceStack want,
+                                       long amount,
+                                       TransferConfig config) {
+        if (amount <= 0) {
+            return 0L;
+        }
+        long returned;
+        try {
+            returned = port.insert(want.withAmount(amount), config);
+        } catch (RuntimeException e) {
+            LOG.warn("Rollback of {} {} failed: {}", amount, want.getID(), e.getMessage());
+            return 0L;
+        }
+        if (returned < 0 || returned > amount) {
+            LOG.warn("Rollback port {} returned {} for a request of {}",
+                    port.describe(), returned, amount);
+        }
+        return Math.min(Math.max(returned, 0L), amount);
     }
 
     private static TransferResult build(TransferConfig cfg,
@@ -119,6 +174,9 @@ public final class TransferExecutor {
             case DST_REJECTED -> "dst cannot accept: " + id;
             case ROLLBACK -> "warning: " + lost + " resource lost after extract (rollback failed)";
             case BUDGET -> "cancelled";
+            case PORT_CONTRACT -> lost > 0
+                    ? "warning: port contract violated; " + lost + " resource lost"
+                    : "port contract violated";
         };
     }
 }

@@ -8,8 +8,19 @@ import com.github.rtabc.instruction_ae.program.services.resource.resource.Resour
  * <p>Ports are created by {@link ResourceTransfer} when a transfer starts and only live for
  * that transfer, so a single transfer resolves each block's capability at most once.</p>
  *
- * <p>None of these methods throw: a missing handler, a resource mismatch or a stale endpoint
- * all return 0.</p>
+ * <h2>Contract</h2>
+ * <ul>
+ *   <li>{@code stack.amount()} is an upper bound. The result of {@code insert} and {@code extract}
+ *       must be the amount that <em>actually</em> changed, in {@code [0, stack.amount()]}.</li>
+ *   <li>{@code simulateInsert} and {@code simulateExtract} return how much of the request would
+ *       change, also in {@code [0, stack.amount()]}; they must not return the handler's total
+ *       free space or total stock.</li>
+ *   <li>A missing handler, a resource mismatch or a stale endpoint returns 0.</li>
+ * </ul>
+ *
+ * <p>A port that returns more than it was offered is a contract violation. Because the real
+ * inventory may already have changed, the executor compensates by rolling the excess back and
+ * reports any amount it cannot return as {@code lost}.</p>
  */
 public interface ResourcePort {
 

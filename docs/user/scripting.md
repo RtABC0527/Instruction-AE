@@ -164,6 +164,7 @@ Read only. ME cannot be used as a `transfer` endpoint yet.
 | `Amount must >0` | zero or negative amount passed to `API.resource.*` |
 | Handlers stop and variables reset | session rebuilt: program edited, or watchdog fired |
 | `getBlocksByLabel` always empty | label not submitted, no blocks in it, or blocks unloaded |
+| `port contract violated` / `getReasonCode() == "PORT_CONTRACT"` | a storage port reported a move outside the requested range; check the server log |
 
 ---
 
@@ -329,3 +330,4 @@ API.ME.has("minecraft:iron_ingot");
 | `Amount must >0` | `API.resource.*` 数量传了 0 或负数 |
 | 处理器突然全部失效、变量清零 | 会话被重建：改过程序、或触发了看门狗 |
 | `getBlocksByLabel` 总是空数组 | 标签没提交、标签里没有方块、或方块没加载 |
+| `port contract violated` / `getReasonCode() == "PORT_CONTRACT"` | 存储端口报告的搬运量超出请求范围；查看服务器日志 |

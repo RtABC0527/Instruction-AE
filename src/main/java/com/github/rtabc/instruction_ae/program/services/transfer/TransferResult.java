@@ -30,7 +30,9 @@ public class TransferResult {
         /** The insert was short and the rollback left a loss. */
         ROLLBACK,
         /** The execution budget ran out. */
-        BUDGET
+        BUDGET,
+        /** A port returned a value outside its contract; see {@code getLost()} for the damage. */
+        PORT_CONTRACT
     }
 
     private final Status status;
