@@ -12,12 +12,14 @@ import appeng.menu.locator.MenuLocators;
 import com.github.rtabc.instruction_ae.init.ModBlockEntities;
 import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
+import com.github.rtabc.instruction_ae.item.Memory;
 import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.runtime.ProgramRuntimeRegistry;
 import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
 import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
 import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramHost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -37,12 +39,9 @@ import org.slf4j.LoggerFactory;
 import java.util.EnumSet;
 import java.util.UUID;
 
-import static com.github.rtabc.instruction_ae.item.Memory.getProgramLang;
-import static com.github.rtabc.instruction_ae.item.Memory.getProgramText;
-
 public class LogisticsControllerBlockEntity
         extends BlockEntity
-        implements IInWorldGridNodeHost, IUpgradeableObject
+        implements IUpgradeableObject, ProgramHost
 {
     private static final Logger log = LoggerFactory.getLogger(LogisticsControllerBlockEntity.class);
     public static final int MEMORY_SLOT = 0;
@@ -56,9 +55,9 @@ public class LogisticsControllerBlockEntity
     );
     private double powerUsage = 20;
 
-    public String programText = "";
-    public String programLang = "";
-    public CompoundTag labels = new CompoundTag();
+    private String programText = "";
+    private String programLang = "";
+    private CompoundTag labels = new CompoundTag();
 
     private boolean programValid;
     private int programRevision;
@@ -81,8 +80,8 @@ public class LogisticsControllerBlockEntity
         @Override
         protected void onContentsChanged(int slot) {
             if(slot == MEMORY_SLOT) {
-                programText = getProgramText(this.getStackInSlot(MEMORY_SLOT));
-                programLang = getProgramLang(this.getStackInSlot(MEMORY_SLOT));
+                programText = Memory.getProgramText(this.getStackInSlot(MEMORY_SLOT));
+                programLang = Memory.getProgramLang(this.getStackInSlot(MEMORY_SLOT));
                 recompile();
             }
             super.onContentsChanged(slot);
@@ -98,12 +97,29 @@ public class LogisticsControllerBlockEntity
         return itemHandler;
     }
 
+    @Override
+    public String getProgramText() {
+        return programText;
+    }
+
+    @Override
+    public String getProgramLang() {
+        return programLang;
+    }
+
+    @Override
+    public CompoundTag getLabels() {
+        return labels;
+    }
+
     /** True when the inserted program parses; execution itself is driven by the runtime. */
+    @Override
     public boolean isProgramValid() {
         return programValid;
     }
 
     /** Bumped on every recompile, so the runtime can tell a stale session from a fresh one. */
+    @Override
     public int getProgramRevision() {
         return programRevision;
     }
@@ -127,11 +143,13 @@ public class LogisticsControllerBlockEntity
     }
 
     /** Per-execution limits, rebuilt whenever upgrades change. */
+    @Override
     public ProgramExecutionBudget getBudget() {
         return budget;
     }
 
     /** True when the grid node exists and is powered/connected, i.e. the script may run. */
+    @Override
     public boolean isGridActive() {
         return mainGridNode != null && mainGridNode.isActive();
     }
@@ -153,8 +171,8 @@ public class LogisticsControllerBlockEntity
         onUpgradesChanged();
         labels = pTag.getCompound("labels");
         owner = pTag.getUUID("owner");
-        programText = getProgramText(itemHandler.getStackInSlot(MEMORY_SLOT));
-        programLang = getProgramLang(itemHandler.getStackInSlot(MEMORY_SLOT));
+        programText = Memory.getProgramText(itemHandler.getStackInSlot(MEMORY_SLOT));
+        programLang = Memory.getProgramLang(itemHandler.getStackInSlot(MEMORY_SLOT));
         recompile();
     }
 
@@ -271,6 +289,7 @@ public class LogisticsControllerBlockEntity
         return true;
     }
 
+    @Override
     public Player getOwnerPlayer() {
         if(owner == null) return null;
         if(!(level instanceof ServerLevel serverLevel)) return null;

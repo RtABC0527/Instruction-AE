@@ -1,7 +1,7 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
-import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramHost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -32,17 +32,17 @@ public final class ProgramRuntimeRegistry {
     }
 
     /**
-     * Registers the runtime of a controller, replacing any stale entry at the same position.
+     * Registers the runtime of a program host, replacing any stale entry at the same position.
      *
      * @return the new runtime, or null on the client side
      */
-    public static ProgramRuntime register(LogisticsControllerBlockEntity blockEntity) {
-        if (!(blockEntity.getLevel() instanceof ServerLevel level)) {
+    public static ProgramRuntime register(ProgramHost host) {
+        if (!(host.getLevel() instanceof ServerLevel level)) {
             return null;
         }
 
-        BlockPos pos = blockEntity.getBlockPos().immutable();
-        ProgramRuntime runtime = new ProgramRuntime(blockEntity);
+        BlockPos pos = host.getBlockPos().immutable();
+        ProgramRuntime runtime = new ProgramRuntime(host);
 
         Map<BlockPos, ProgramRuntime> runtimes =
                 BY_DIMENSION.computeIfAbsent(level.dimension(), key -> new LinkedHashMap<>());
@@ -56,12 +56,12 @@ public final class ProgramRuntimeRegistry {
         return runtime;
     }
 
-    /** Removes the runtime only when it still belongs to this block entity instance. */
-    public static void unregister(LogisticsControllerBlockEntity blockEntity) {
-        Level level = blockEntity.getLevel();
+    /** Removes the runtime only when it still belongs to this host instance. */
+    public static void unregister(ProgramHost host) {
+        Level level = host.getLevel();
         if (level == null) {
             // setRemoved() can run after the level reference is gone; fall back to identity search.
-            removeByInstance(blockEntity);
+            removeByInstance(host);
             return;
         }
 
@@ -70,9 +70,9 @@ public final class ProgramRuntimeRegistry {
             return;
         }
 
-        BlockPos pos = blockEntity.getBlockPos();
+        BlockPos pos = host.getBlockPos();
         ProgramRuntime current = runtimes.get(pos);
-        if (current == null || current.blockEntity() != blockEntity) {
+        if (current == null || current.host() != host) {
             return;
         }
 
@@ -84,14 +84,14 @@ public final class ProgramRuntimeRegistry {
         }
     }
 
-    private static void removeByInstance(LogisticsControllerBlockEntity blockEntity) {
+    private static void removeByInstance(ProgramHost host) {
         Iterator<Map.Entry<ResourceKey<Level>, Map<BlockPos, ProgramRuntime>>> dimensions =
                 BY_DIMENSION.entrySet().iterator();
 
         while (dimensions.hasNext()) {
             Map<BlockPos, ProgramRuntime> runtimes = dimensions.next().getValue();
             runtimes.values().removeIf(runtime -> {
-                if (runtime.blockEntity() != blockEntity) {
+                if (runtime.host() != host) {
                     return false;
                 }
                 EventBus.get().unsubscribe(runtime);

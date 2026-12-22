@@ -1,6 +1,5 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
-import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
 import com.github.rtabc.instruction_ae.program.event.EventQueue;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
@@ -12,6 +11,7 @@ import com.github.rtabc.instruction_ae.program.program.ProgramSession;
 import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
 import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.program.execute.ProgramContextImpl;
+import com.github.rtabc.instruction_ae.program.program.execute.ProgramHost;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,21 +19,21 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Execution state of one controller.
+ * Execution state of one program host.
  *
- * <p>A controller owns exactly one {@link ProgramSession}. The program is evaluated once when
+ * <p>A host owns exactly one {@link ProgramSession}. The program is evaluated once when
  * the session is opened; everything after that is a reaction to events. There is no
  * "re-run the whole program every tick" path: a program that never registers a handler simply
  * runs once and then waits.</p>
  *
  * <p>A session is rebuilt when the program text changes (revision bump), when it was
- * interrupted, or after the controller was reloaded.</p>
+ * interrupted, or after the host was reloaded.</p>
  */
 public final class ProgramRuntime implements ProgramEventSink {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramRuntime.class);
 
-    private final LogisticsControllerBlockEntity blockEntity;
+    private final ProgramHost host;
     private final int phase;
     private final EventQueue queue = new EventQueue();
     private long sequence;
@@ -50,13 +50,13 @@ public final class ProgramRuntime implements ProgramEventSink {
      */
     private Set<String> subscribedTopics = Set.of(ProgramTickEvent.TOPIC);
 
-    ProgramRuntime(LogisticsControllerBlockEntity blockEntity) {
-        this.blockEntity = blockEntity;
-        this.phase = TickSchedule.phaseOf(blockEntity.getBlockPos().hashCode());
+    ProgramRuntime(ProgramHost host) {
+        this.host = host;
+        this.phase = TickSchedule.phaseOf(host.getBlockPos().hashCode());
     }
 
-    public LogisticsControllerBlockEntity blockEntity() {
-        return blockEntity;
+    public ProgramHost host() {
+        return host;
     }
 
     @Override
@@ -79,7 +79,7 @@ public final class ProgramRuntime implements ProgramEventSink {
 
     /** No grid power or no parseable program means "do not run". */
     public boolean isRunnable() {
-        return blockEntity.isGridActive() && blockEntity.isProgramValid();
+        return host.isGridActive() && host.isProgramValid();
     }
 
     /**
@@ -90,7 +90,7 @@ public final class ProgramRuntime implements ProgramEventSink {
      * to publish, so this method must not apply the tick phase to other topics.</p>
      */
     public void dispatch(ProgramEvent event) {
-        if (!blockEntity.isGridActive() || !blockEntity.isProgramValid()) {
+        if (!host.isGridActive() || !host.isProgramValid()) {
             return;
         }
 
@@ -100,7 +100,7 @@ public final class ProgramRuntime implements ProgramEventSink {
         }
 
         try {
-            blockEntity.getBudget().reset();
+            host.getBudget().reset();
             session.dispatch(context(), event);
         } catch (ProgramException | RuntimeException e) {
             LOG.info(e.getMessage());
@@ -118,7 +118,7 @@ public final class ProgramRuntime implements ProgramEventSink {
      * door.</p>
      */
     private void ensureSession() {
-        int revision = blockEntity.getProgramRevision();
+        int revision = host.getProgramRevision();
         if (prepared && revision == sessionRevision && (session == null || session.isUsable())) {
             return;
         }
@@ -127,20 +127,20 @@ public final class ProgramRuntime implements ProgramEventSink {
         sessionRevision = revision;
         prepared = true;
 
-        ProgramLanguage language = ProgramLangRegistries.byId(blockEntity.programLang);
+        ProgramLanguage language = ProgramLangRegistries.byId(host.getProgramLang());
         if (language == null) {
             return;
         }
 
         try {
-            session = language.openSession(blockEntity.programText, this::context);
+            session = language.openSession(host.getProgramText(), this::context);
             if (!session.isStateful()) {
                 LOG.info("Program at {} registered no event handlers: it runs once at startup and"
-                        + " then waits for events.", blockEntity.getBlockPos());
+                        + " then waits for events.", host.getBlockPos());
             }
         } catch (ProgramException | RuntimeException e) {
             session = null;
-            LOG.info("Program setup failed at {}: {}", blockEntity.getBlockPos(), e.getMessage());
+            LOG.info("Program setup failed at {}: {}", host.getBlockPos(), e.getMessage());
         }
 
         refreshSubscriptions();
@@ -169,11 +169,7 @@ public final class ProgramRuntime implements ProgramEventSink {
     }
 
     private ProgramContext context() {
-        return new ProgramContextImpl<>(
-                blockEntity,
-                blockEntity.labels,
-                blockEntity.getOwnerPlayer(),
-                blockEntity.getBudget());
+        return new ProgramContextImpl(host);
     }
 
     private void closeSession() {

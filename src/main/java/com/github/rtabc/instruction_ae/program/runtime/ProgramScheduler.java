@@ -116,8 +116,8 @@ public final class ProgramScheduler {
 
             ProgramRuntime runtime = runtimes.get((start + i) % size);
 
-            if (runtime.blockEntity().isRemoved()) {
-                ProgramRuntimeRegistry.unregister(runtime.blockEntity());
+            if (runtime.host().isRemoved()) {
+                ProgramRuntimeRegistry.unregister(runtime.host());
                 processed++;
                 continue;
             }
