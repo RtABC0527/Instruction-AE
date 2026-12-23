@@ -21,6 +21,10 @@ import com.github.rtabc.instruction_ae.program.services.resource.resource.Resour
  * <p>A port that returns more than it was offered is a contract violation. Because the real
  * inventory may already have changed, the executor compensates by rolling the excess back and
  * reports any amount it cannot return as {@code lost}.</p>
+ *
+ * <p>The executor cannot repair a port that changes inventory internally but reports a different
+ * amount. Keeping the return value and the real inventory change identical is the
+ * implementation's responsibility.</p>
  */
 public interface ResourcePort {
 

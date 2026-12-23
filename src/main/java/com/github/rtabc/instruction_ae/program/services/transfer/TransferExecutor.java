@@ -63,7 +63,17 @@ public final class TransferExecutor {
             }
             long got = Math.min(extracted, requested);
 
-            long rawPut = move.to().insert(want.withAmount(got), config);
+            long rawPut;
+            try {
+                rawPut = move.to().insert(want.withAmount(got), config);
+            } catch (RuntimeException e) {
+                // The source has already lost got; a failed insert must put it back.
+                LOG.warn("Insert into {} failed: {}", move.to().describe(), e.getMessage());
+                long returned = rollbackInsert(move.from(), want, got, config);
+                lost += got - returned;
+                return stop(config, want, moved, plan.planned(), lost, i,
+                        TransferResult.FailureReason.ROLLBACK);
+            }
             boolean targetContractBroken = rawPut < 0 || rawPut > got;
             if (targetContractBroken) {
                 LOG.warn("Target port {} returned {} for a request of {}",
