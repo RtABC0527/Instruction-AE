@@ -1,7 +1,7 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
+import com.github.rtabc.instruction_ae.blockentity.ProgramHost;
 import com.github.rtabc.instruction_ae.program.event.EventBus;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramHost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;

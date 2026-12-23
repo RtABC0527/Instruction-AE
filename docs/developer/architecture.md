@@ -95,7 +95,7 @@ API.IO.transfer
 | `JavaScriptLanguage` | Graal engine, sandboxed `HostAccess`, syntax check, watchdog |
 | `JavaScriptSession` | Persistent `Context`, event dispatch, `isStateful`, dies when interrupted |
 | `EventRegistry` | Backing store for `API.on/once/off`; intervals count **events**; stores language-neutral `ProgramFunction` |
-| `ProgramHost` | The block-entity view the runtime needs: program state, grid state, labels, owner, budget |
+| `ProgramHost` | Abstract block-entity base: program state, labels, owner, budget, runtime registration |
 | `API` + `WorldAPI`/`IOAPI`/`MEAPI`/`ResourceAPI`/`TransConfigAPI` | Script facade, budget checked at every entry |
 | `ProgramContext` / `ProgramContextImpl` | The world view a script sees (level/pos/ME/labels/owner/budget) |
 
@@ -232,7 +232,7 @@ API.IO.transfer
 | `JavaScriptLanguage` | Graal 引擎、沙箱 `HostAccess`、语法检查、看门狗 |
 | `JavaScriptSession` | 常驻 `Context`、事件派发、`isStateful`、中断即作废 |
 | `EventRegistry` | `API.on/once/off` 的落地；间隔按**事件个数**计数；存的是与语言无关的 `ProgramFunction` |
-| `ProgramHost` | 运行时需要的方块实体视图：程序状态、网格状态、标签、所有者、预算 |
+| `ProgramHost` | 抽象方块实体基类：程序状态、标签、所有者、预算、运行时注册 |
 | `API` + `WorldAPI`/`IOAPI`/`MEAPI`/`ResourceAPI`/`TransConfigAPI` | 脚本门面，入口统一检查预算 |
 | `ProgramContext` / `ProgramContextImpl` | 脚本看到的世界视图（level/pos/ME/labels/owner/budget） |
 

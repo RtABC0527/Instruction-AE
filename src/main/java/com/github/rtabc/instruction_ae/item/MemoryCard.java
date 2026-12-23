@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.item;
 
-import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.blockentity.ProgramHost;
 import com.github.rtabc.instruction_ae.network.HighlightBlockPacket;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.screen.MemoryCardScreen;
@@ -70,7 +70,7 @@ public class MemoryCard extends Item {
         String labelNow = tag.getString(TAG_KEY_LABEL_NOW);
 
         if (!level.isClientSide) {
-            if(level.getBlockEntity(pos) instanceof LogisticsControllerBlockEntity be){
+            if(level.getBlockEntity(pos) instanceof ProgramHost be){
                 applyLabels(be, labels, player);
             }else{
                 addBlockToLabel(stack, labels, labelNow, pos, player, tag);
@@ -83,7 +83,7 @@ public class MemoryCard extends Item {
      * Hands the card's labels to the controller and tells the player what actually happened.
      * Previously this was silent, which made a failed submit indistinguishable from an empty label.
      */
-    private static void applyLabels(LogisticsControllerBlockEntity be,
+    private static void applyLabels(ProgramHost be,
                                     CompoundTag labels,
                                     Player player) {
         int labelCount = 0;
