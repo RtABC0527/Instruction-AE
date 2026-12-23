@@ -57,6 +57,13 @@ API.on("tick", () => {
 | Power/channel lost | Paused; resumes where it left off, variables preserved |
 | Memory pulled out | Program unloaded, execution stops |
 | Program edited | Session rebuilt, variables reset |
+| An event arrives for a topic with a handler | Energy is paid for that event; it is skipped if neither the cache nor the AE grid can cover it |
+| Energy card installed | Halves the per-event cost and doubles the internal energy cache |
+
+The controller has a separate AE energy cache (10000 AE base, doubled per energy card). Each
+event for a handled topic costs 400 AE base (20 AE per game tick × 20 ticks), halved per energy
+card. The cache is used first, then the AE grid covers the rest. A controller with no handler for
+the event's topic does not consume power.
 
 **Important**: the program is not re-run every second. The top level executes once; periodic work
 must be inside `API.on("tick", ...)`. A program with no handlers runs once and then waits.
@@ -122,6 +129,12 @@ API.on("tick", () => {
 | 断电 / 断频道 | 暂停；恢复后继续，脚本里的变量不会丢 |
 | 拔出指令内存 | 程序卸载，停止执行 |
 | 修改程序 | 会话重建，脚本里的变量清零 |
+| 事件所属 topic 有处理器 | 为该事件扣电；缓存和 AE 网格都不够时跳过该事件 |
+| 安装能量卡 | 每张使单次事件耗电减半、内部能源缓存翻倍 |
+
+控制器有一份独立的 AE 能源缓存（基础 10000 AE，每张能量卡翻倍）。每个有处理器 topic 的
+事件基础耗电 400 AE（20 AE/游戏刻 × 20 刻），每张能量卡减半。先扣内部缓存，不足的部分由
+AE 网格补；事件所属 topic 没有处理器时不耗电。
 
 **重要**：程序不是"每秒从头跑一遍"。顶层代码只执行一次，周期逻辑必须写在 `API.on("tick", ...)` 里。
 没写任何 `API.on` 的程序只会执行一次，然后一直等事件。

@@ -4,8 +4,11 @@ import appeng.api.config.AccessRestriction;
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.config.PowerUnits;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridNode;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.energy.IAEPowerStorage;
+import appeng.api.networking.energy.IEnergyService;
 import appeng.capabilities.Capabilities;
 import com.github.rtabc.instruction_ae.item.Memory;
 import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
@@ -55,6 +58,9 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
     private ProgramExecutionBudget budget = new ProgramExecutionBudget.Builder().build();
     private UUID owner;
 
+    /** AE consumed for each program event dispatched to a topic with a handler. */
+    private double executionPowerCost;
+
     /** Internal AE power cache, separate from the network's shared storage. */
     private double internalCurrentPower;
     private double internalMaxPower = DEFAULT_MAX_POWER;
@@ -98,6 +104,60 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
 
     protected final void setBudget(ProgramExecutionBudget budget) {
         this.budget = budget;
+    }
+
+    /** AE consumed by one program event (usually a tick event) dispatched to a handled topic. */
+    public double getExecutionPowerCost() {
+        return executionPowerCost;
+    }
+
+    protected final void setExecutionPowerCost(double cost) {
+        this.executionPowerCost = Math.max(0.0, cost);
+    }
+
+    /**
+     * Pays for one program event: the internal cache is tried first, then the AE grid covers the
+     * remainder. Nothing is consumed when the combined available power is insufficient.
+     *
+     * @return true when the full cost was paid
+     */
+    public boolean consumeExecutionPower() {
+        double cost = executionPowerCost;
+        if (cost <= 0.0) {
+            return true;
+        }
+
+        double fromCache = this.extractAEPower(cost, Actionable.SIMULATE, PowerMultiplier.CONFIG);
+        double remaining = cost - fromCache;
+        IEnergyService energy = remaining > 0.0 ? this.getEnergyService() : null;
+        if (remaining > 0.0) {
+            if (energy == null) {
+                return false;
+            }
+            double fromGrid = energy.extractAEPower(remaining, Actionable.SIMULATE, PowerMultiplier.CONFIG);
+            if (fromCache + fromGrid < cost - 1e-6) {
+                return false;
+            }
+        }
+
+        double paid = this.extractAEPower(cost, Actionable.MODULATE, PowerMultiplier.CONFIG);
+        double left = cost - paid;
+        if (left > 0.0) {
+            if (energy == null) {
+                return false;
+            }
+            paid += energy.extractAEPower(left, Actionable.MODULATE, PowerMultiplier.CONFIG);
+        }
+        return paid >= cost - 1e-6;
+    }
+
+    private IEnergyService getEnergyService() {
+        IGridNode node = getGridNode(null);
+        if (node == null) {
+            return null;
+        }
+        IGrid grid = node.getGrid();
+        return grid == null ? null : grid.getEnergyService();
     }
 
     /**

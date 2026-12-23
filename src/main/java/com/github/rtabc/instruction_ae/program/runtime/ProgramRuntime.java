@@ -99,6 +99,20 @@ public final class ProgramRuntime implements ProgramEventSink {
             return;
         }
 
+        // The heartbeat keeps the session open, but an event for a topic without a handler is
+        // not "running". Languages that do not report their topics fall back to isStateful().
+        Set<String> handledTopics = session.subscribedTopics();
+        if (handledTopics.isEmpty()) {
+            if (!session.isStateful()) {
+                return;
+            }
+        } else if (!handledTopics.contains(event.topic())) {
+            return;
+        }
+        if (!host.consumeExecutionPower()) {
+            return;
+        }
+
         try {
             host.getBudget().reset();
             session.dispatch(context(), event);

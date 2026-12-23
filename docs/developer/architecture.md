@@ -83,7 +83,7 @@ API.IO.transfer
 | `EventQueue` | One per runtime, capacity 256, drops the oldest and counts it |
 | `EventBus` | Topic routing, drops unsubscribed topics, coalesces pending ticks; queues only |
 | `TickSchedule` | Pure `phaseOf(hash)` / `isDue(gameTime, phase)` |
-| `ProgramRuntime` | Per-controller state: phase, queue, session, subscription, revision |
+| `ProgramRuntime` | Per-controller state: phase, queue, session, subscription, revision; pays energy per event on a handled topic |
 | `ProgramRuntimeRegistry` | `dimension + pos → runtime`, idempotent register/unregister, level cleanup |
 | `ProgramScheduler` | The single server tick hook: publish, drain, enforce the shared 40 ms script budget, round-robin between runtimes |
 
@@ -220,7 +220,7 @@ API.IO.transfer
 | `EventQueue` | 每 runtime 一个，容量 256，满了丢最旧并计数 |
 | `EventBus` | 按 topic 投递、未订阅直接丢、pending tick 去重；只入队不执行 |
 | `TickSchedule` | `phaseOf(hash)` / `isDue(gameTime, phase)` 纯函数 |
-| `ProgramRuntime` | 一台控制器的运行态：相位、队列、会话、订阅、revision |
+| `ProgramRuntime` | 一台控制器的运行态：相位、队列、会话、订阅、revision；有处理器 topic 上每个事件扣电 |
 | `ProgramRuntimeRegistry` | `维度 + 坐标 → runtime`，幂等注册/注销、关卡清理 |
 | `ProgramScheduler` | 唯一的服务端 tick 钩子，负责发事件、drain、40 毫秒共享脚本预算、runtime 间轮转 |
 

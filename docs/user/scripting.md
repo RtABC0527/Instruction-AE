@@ -144,6 +144,8 @@ Read only. ME cannot be used as a `transfer` endpoint yet.
 | Operations per dispatch | `200 + 10 × speed cards` |
 | Scheduler script budget per server tick | 40 ms shared by all controllers |
 | Events per controller per tick | 8 |
+| Energy per event on a handled topic | `400 AE × 0.5^energy cards` |
+| Internal energy cache | `10000 AE × 2^energy cards` |
 | Log lines | 1000 |
 | Event queue | 256 per controller, oldest dropped when full |
 
@@ -311,6 +313,8 @@ API.ME.has("minecraft:iron_ingot");
 | 单次处理操作数 | `200 + 10 × 速度卡数` |
 | 调度器每 tick 脚本预算 | 40 毫秒（所有控制器共享） |
 | 每台控制器每 tick 处理事件 | 8 条 |
+| 有处理器 topic 上每个事件的耗电 | `400 AE × 0.5^能量卡数` |
+| 内部能源缓存 | `10000 AE × 2^能量卡数` |
 | 日志行数 | 1000 |
 | 事件队列 | 每台控制器 256 条，满了丢最旧 |
 

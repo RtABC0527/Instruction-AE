@@ -14,6 +14,7 @@ import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.runtime.TickSchedule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -33,13 +34,14 @@ public class LogisticsControllerBlockEntity
     public static final int MEMORY_SLOT = 0;
     public static final int MAX_UPGRADE_SLOTS = 8;
 
+    private static final double BASE_POWER_USAGE = 20.0; // AE per game tick
+    private static final double BASE_MAX_POWER = 10000.0; // AE
 
     private final IUpgradeInventory upgradeInventory = UpgradeInventories.forMachine(
             ModBlocks.LOGISTICS_CONTROLLER.get(),
             MAX_UPGRADE_SLOTS,
             this::onUpgradesChanged
     );
-    private double powerUsage = 20;
 
     private final ItemStackHandler itemHandler = new ItemStackHandler(1){
         @Override
@@ -66,6 +68,7 @@ public class LogisticsControllerBlockEntity
 
     public LogisticsControllerBlockEntity(BlockPos pPos, BlockState pBlockState) {
         super(ModBlockEntities.LOGISTICS_CONTROLLER_BLOCK_ENTITY.get(), pPos, pBlockState);
+        this.updatePowerStats();
     }
 
     public ItemStackHandler getItemHandler() {
@@ -106,7 +109,7 @@ public class LogisticsControllerBlockEntity
                     .addService(IAEPowerStorage.class, this)
                     .setInWorldNode(true)
                     .setExposedOnSides(EnumSet.allOf(Direction.class))
-                    .setIdlePowerUsage(powerUsage)
+                    .setIdlePowerUsage(0)
                     .setFlags(GridFlags.REQUIRE_CHANNEL)
                     .setVisualRepresentation(new ItemStack(ModBlocks.LOGISTICS_CONTROLLER.get()));
         }
@@ -151,9 +154,17 @@ public class LogisticsControllerBlockEntity
         this.setBudget(new ProgramExecutionBudget.Builder()
                 .maxMillis(10 + this.getInstalledUpgrades(AEItems.SPEED_CARD))
                 .maxOperations(200 + 10L * this.getInstalledUpgrades(AEItems.SPEED_CARD)).build());
-        this.powerUsage = 20 * Math.pow(0.5, this.getInstalledUpgrades(AEItems.ENERGY_CARD));
+        this.updatePowerStats();
+    }
 
-        if(mainGridNode == null) return;
-        mainGridNode.setIdlePowerUsage(powerUsage);
+    /**
+     * Energy cards lower the per-run cost and increase the internal cache:
+     * cost = 20 AE/tick × 0.5^cards × 20 ticks, capacity = 10000 AE × 2^cards.
+     */
+    private void updatePowerStats() {
+        int energyCards = this.getInstalledUpgrades(AEItems.ENERGY_CARD);
+        double factor = Math.pow(0.5, energyCards);
+        this.setExecutionPowerCost(BASE_POWER_USAGE * factor * TickSchedule.PERIOD_TICKS);
+        this.setInternalMaxPower(BASE_MAX_POWER * Math.pow(2.0, energyCards));
     }
 }
