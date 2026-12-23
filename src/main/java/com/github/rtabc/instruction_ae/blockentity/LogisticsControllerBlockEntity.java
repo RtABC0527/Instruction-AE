@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.blockentity;
 
 import appeng.api.networking.*;
+import appeng.api.networking.energy.IAEPowerStorage;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
@@ -102,6 +103,7 @@ public class LogisticsControllerBlockEntity
     private IManagedGridNode getMainGridNode() {
         if(mainGridNode == null){
             mainGridNode = GridHelper.createManagedNode(this,this::onNodeChange)
+                    .addService(IAEPowerStorage.class, this)
                     .setInWorldNode(true)
                     .setExposedOnSides(EnumSet.allOf(Direction.class))
                     .setIdlePowerUsage(powerUsage)

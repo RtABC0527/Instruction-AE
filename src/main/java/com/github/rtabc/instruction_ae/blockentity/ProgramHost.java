@@ -1,6 +1,11 @@
 package com.github.rtabc.instruction_ae.blockentity;
 
+import appeng.api.config.AccessRestriction;
+import appeng.api.config.Actionable;
+import appeng.api.config.PowerMultiplier;
+import appeng.api.config.PowerUnits;
 import appeng.api.networking.IInWorldGridNodeHost;
+import appeng.api.networking.energy.IAEPowerStorage;
 import appeng.capabilities.Capabilities;
 import com.github.rtabc.instruction_ae.item.Memory;
 import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
@@ -18,7 +23,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -33,9 +40,12 @@ import java.util.UUID;
  * and the runtime registration. A concrete block entity keeps its menu, inventory, upgrades and
  * AE grid node; it only has to expose the grid and implement the grid hooks below.</p>
  */
-public abstract class ProgramHost extends BlockEntity implements IInWorldGridNodeHost {
+public abstract class ProgramHost extends BlockEntity implements IInWorldGridNodeHost, IAEPowerStorage {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProgramHost.class);
+
+    /** Default machine cache, matching AE2's {@code AEBasePoweredBlockEntity} default. */
+    private static final double DEFAULT_MAX_POWER = 10000.0;
 
     private String programText = "";
     private String programLang = "";
@@ -45,8 +55,16 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
     private ProgramExecutionBudget budget = new ProgramExecutionBudget.Builder().build();
     private UUID owner;
 
+    /** Internal AE power cache, separate from the network's shared storage. */
+    private double internalCurrentPower;
+    private double internalMaxPower = DEFAULT_MAX_POWER;
+    private final IEnergyStorage forgeEnergyAdapter;
+    private LazyOptional<IEnergyStorage> forgeEnergyAdapterOptional;
+
     protected ProgramHost(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        this.forgeEnergyAdapter = new ForgeEnergyAdapter();
+        this.forgeEnergyAdapterOptional = LazyOptional.of(() -> this.forgeEnergyAdapter);
     }
 
     public String getProgramText() {
@@ -114,6 +132,7 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
         super.saveAdditional(tag);
         if (labels != null) tag.put("labels", labels);
         if (owner != null) tag.putUUID("owner", owner);
+        tag.putDouble("internalCurrentPower", this.getInternalCurrentPower());
     }
 
     @Override
@@ -121,6 +140,76 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
         super.load(tag);
         labels = tag.getCompound("labels");
         owner = tag.getUUID("owner");
+        this.setInternalCurrentPower(tag.getDouble("internalCurrentPower"));
+    }
+
+    // --- internal AE power cache, modeled after AE2's machine buffer ---------
+
+    public double getInternalCurrentPower() {
+        return internalCurrentPower;
+    }
+
+    public void setInternalCurrentPower(double power) {
+        this.internalCurrentPower = Math.max(0.0, Math.min(power, internalMaxPower));
+    }
+
+    public double getInternalMaxPower() {
+        return internalMaxPower;
+    }
+
+    public void setInternalMaxPower(double maxPower) {
+        this.internalMaxPower = Math.max(0.0, maxPower);
+        this.internalCurrentPower = Math.min(this.internalCurrentPower, this.internalMaxPower);
+    }
+
+    @Override
+    public double injectAEPower(double amount, Actionable mode) {
+        if (amount <= 0.0) {
+            return amount;
+        }
+        double inserted = Math.min(amount, Math.max(0.0, internalMaxPower - internalCurrentPower));
+        if (mode == Actionable.MODULATE) {
+            internalCurrentPower += inserted;
+        }
+        return amount - inserted;
+    }
+
+    @Override
+    public double extractAEPower(double amount, Actionable mode, PowerMultiplier multiplier) {
+        return multiplier.divide(this.extractAEPower(multiplier.multiply(amount), mode));
+    }
+
+    /** AE-unit extraction used by the multiplier overload. */
+    protected double extractAEPower(double amount, Actionable mode) {
+        if (amount <= 0.0) {
+            return 0.0;
+        }
+        double extracted = Math.min(amount, internalCurrentPower);
+        if (mode == Actionable.MODULATE) {
+            internalCurrentPower -= extracted;
+        }
+        return extracted;
+    }
+
+    @Override
+    public double getAEMaxPower() {
+        return internalMaxPower;
+    }
+
+    @Override
+    public double getAECurrentPower() {
+        return internalCurrentPower;
+    }
+
+    /** Keep the cache local to the machine; the grid does not pool it. */
+    @Override
+    public boolean isAEPublicPowerStorage() {
+        return false;
+    }
+
+    @Override
+    public AccessRestriction getPowerFlow() {
+        return AccessRestriction.READ_WRITE;
     }
 
     @Override
@@ -145,6 +234,9 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
         super.setRemoved();
         ProgramRuntimeRegistry.unregister(this);
         onHostUnload();
+        forgeEnergyAdapterOptional.invalidate();
+        // Recreate it immediately in case this block entity is reused.
+        forgeEnergyAdapterOptional = LazyOptional.of(() -> this.forgeEnergyAdapter);
     }
 
     /** Create the concrete host's grid node before the runtime is registered. */
@@ -155,10 +247,14 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
     protected void onHostUnload() {
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == Capabilities.IN_WORLD_GRID_NODE_HOST) {
             return Capabilities.IN_WORLD_GRID_NODE_HOST.orEmpty(cap, LazyOptional.of(() -> this));
+        }
+        if (cap == ForgeCapabilities.ENERGY || cap == Capabilities.FORGE_ENERGY) {
+            return (LazyOptional<T>) this.forgeEnergyAdapterOptional;
         }
         return super.getCapability(cap, side);
     }
@@ -199,5 +295,48 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
 
     public void setOwnerPlayer(Player player) {
         this.owner = player.getUUID();
+    }
+
+    /**
+     * Forge Energy face of the internal cache. Like an AE2 machine, it accepts FE and does not
+     * expose the cache as an external power source.
+     */
+    private final class ForgeEnergyAdapter implements IEnergyStorage {
+
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            double offeredAe = PowerUnits.FE.convertTo(PowerUnits.AE, maxReceive);
+            double overflowAe = ProgramHost.this.injectAEPower(
+                    offeredAe, simulate ? Actionable.SIMULATE : Actionable.MODULATE);
+            double overflowFe = PowerUnits.AE.convertTo(PowerUnits.FE, overflowAe);
+            return (int) (maxReceive - overflowFe);
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return (int) Math.floor(PowerUnits.AE.convertTo(PowerUnits.FE,
+                    ProgramHost.this.getAECurrentPower()));
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return (int) Math.floor(PowerUnits.AE.convertTo(PowerUnits.FE,
+                    ProgramHost.this.getAEMaxPower()));
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
     }
 }
