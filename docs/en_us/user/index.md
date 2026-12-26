@@ -17,24 +17,3 @@ channel, insert a program, and it moves things according to your rules.
 | **Instruction Memory Card** | Label carrier. Used to name blocks (`src`, `dst`, ...) |
 
 The program only ever lives on the **memory**; labels only ever live on the **card**.
-
----
-
-# 玩家文档（中文）
-
-Instruction Applied Energistics（指令能源学）把 **JavaScript** 接进了 AE2：
-给控制器通电、接上频道，插入一段程序，它就能按你的规则搬东西。
-
-| 文档 | 内容 |
-|---|---|
-| [getting-started.md](getting-started.md) | 从放下方块到跑起第一个程序 |
-| [scripting.md](scripting.md) | 脚本 API：事件、方块、搬运、ME |
-
-## 物品/方块
-| 物品 | 作用 |
-|---|---|
-| **指令物流控制器**（方块） | 执行者。通电、接频道、插内存 |
-| **指令内存** | 程序载体。程序写在这里面，拔掉就停 |
-| **指令内存卡** | 标签载体。用来给方块起名字（`src`、`dst` 之类） |
-
-程序只存在**指令内存**上，标签只存在**指令内存卡**上。
