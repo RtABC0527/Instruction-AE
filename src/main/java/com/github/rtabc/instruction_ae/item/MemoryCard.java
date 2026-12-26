@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.item;
 
 import com.github.rtabc.instruction_ae.blockentity.ProgramHost;
+import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.network.HighlightBlockPacket;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.screen.MemoryCardScreen;
@@ -77,6 +78,64 @@ public class MemoryCard extends Item {
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Whether the card already contains a label. */
+    public static boolean hasLabel(ItemStack stack, String label) {
+        if (!isMemoryCard(stack) || label == null || label.isBlank()) {
+            return false;
+        }
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.getCompound(TAG_KEY_LABELS).contains(label);
+    }
+
+    /** Adds a label as an empty position list; returns true when the card changed. */
+    public static boolean addLabel(ItemStack stack, String label) {
+        if (!isMemoryCard(stack) || label == null || label.isBlank()) {
+            return false;
+        }
+        CompoundTag labels = stack.getOrCreateTagElement(TAG_KEY_LABELS);
+        if (labels.contains(label)) {
+            return false;
+        }
+        labels.putLongArray(label, new long[0]);
+        return true;
+    }
+
+    /** Selects an existing label; returns true when the selected label changed. */
+    public static boolean selectLabel(ItemStack stack, String label) {
+        if (!isMemoryCard(stack) || label == null || label.isBlank() || !hasLabel(stack, label)) {
+            return false;
+        }
+        CompoundTag tag = stack.getOrCreateTag();
+        if (label.equals(tag.getString(TAG_KEY_LABEL_NOW))) {
+            return false;
+        }
+        tag.putString(TAG_KEY_LABEL_NOW, label);
+        return true;
+    }
+
+    /** Removes a label and clears the selection only when it pointed at that label. */
+    public static boolean clearLabel(ItemStack stack, String label) {
+        if (!isMemoryCard(stack) || label == null || label.isBlank()) {
+            return false;
+        }
+        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag labels = tag.getCompound(TAG_KEY_LABELS);
+        boolean changed = false;
+        if (labels.contains(label)) {
+            labels.remove(label);
+            changed = true;
+        }
+        if (label.equals(tag.getString(TAG_KEY_LABEL_NOW))) {
+            tag.putString(TAG_KEY_LABEL_NOW, "");
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static boolean isMemoryCard(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.is(ModItems.MEMORY_CARD.get());
     }
 
     /**

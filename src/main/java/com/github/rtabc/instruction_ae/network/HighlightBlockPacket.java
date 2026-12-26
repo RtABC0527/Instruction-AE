@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 
 public class HighlightBlockPacket {
     public enum Action {
-            ADD, REMOVE, CLEAR
+            ADD, REMOVE
     };
 
     private final String label;
@@ -25,13 +25,13 @@ public class HighlightBlockPacket {
     public static void encode(HighlightBlockPacket packet, FriendlyByteBuf buf) {
         buf.writeEnum(packet.action);
         buf.writeUtf(packet.label);
-        if (packet.action != Action.CLEAR) buf.writeBlockPos(packet.pos);
+        buf.writeBlockPos(packet.pos);
     }
 
     public static HighlightBlockPacket decode(FriendlyByteBuf buf) {
         Action action = buf.readEnum(Action.class);
         String label = buf.readUtf();
-        BlockPos pos = action != Action.CLEAR ? buf.readBlockPos() : null;
+        BlockPos pos = buf.readBlockPos();
         return new HighlightBlockPacket(label, pos, action);
     }
 
@@ -41,7 +41,6 @@ public class HighlightBlockPacket {
             switch (packet.action) {
                 case ADD -> ClientHighlightManager.add(packet.label, packet.pos);
                 case REMOVE -> ClientHighlightManager.remove(packet.label, packet.pos);
-                case CLEAR -> ClientHighlightManager.clear();
             }
         });
         context.setPacketHandled(true);

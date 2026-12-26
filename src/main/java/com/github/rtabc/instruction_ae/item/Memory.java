@@ -40,6 +40,7 @@ public class Memory extends Item {
         if(stack == null) return;
         if(stack.isEmpty()) return;
         if(!stack.is(MEMORY.get())) return;
+        if(lang == null) return;
         stack.getOrCreateTag().putString(TAG_KEY_TEXT, text);
         stack.getOrCreateTag().putString(TAG_KEY_LANG, lang.getID());
     }

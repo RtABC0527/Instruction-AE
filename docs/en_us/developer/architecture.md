@@ -59,7 +59,7 @@ API.IO.transfer
 | `block` / `blockentity` | Controller block (look, interaction, drops) and entity (memory slot, upgrades, labels, validation) |
 | `item` | `Memory` (program) and `MemoryCard` (labels) |
 | `menu` / `screen` | AE2 menu and screens: controller, program editor, label editor |
-| `network` | Six packets: program text, label add/set/clear, highlight, navigate |
+| `network` | Three packets: program text, memory-card label action, block highlight |
 | `program/event` | Event interface, tick event, bounded queue, bus |
 | `program/runtime` | Scheduler, runtime, registry, phase math |
 | `program/program` | Language registry, `ProgramSession`, `ProgramContext`, budget, exceptions |

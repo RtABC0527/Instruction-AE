@@ -3,10 +3,9 @@ package com.github.rtabc.instruction_ae.screen;
 import com.github.rtabc.instruction_ae.client.highlight.ClientHighlightManager;
 import com.github.rtabc.instruction_ae.client.navigation.ClientNavigationManager;
 import com.github.rtabc.instruction_ae.init.ModItems;
-import com.github.rtabc.instruction_ae.network.AddLabelPacket;
-import com.github.rtabc.instruction_ae.network.ClearLabelPacket;
+import com.github.rtabc.instruction_ae.item.MemoryCard;
+import com.github.rtabc.instruction_ae.network.MemoryCardLabelPacket;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
-import com.github.rtabc.instruction_ae.network.SetLabelPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -179,7 +178,8 @@ public class MemoryCardScreen extends Screen {
             labelButtons[i] = Button.builder(
                     Component.literal("%s(%d)".formatted(label, labelTags.getLongArray(label).length)),
                     (b) -> {
-                        ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new SetLabelPacket(label));
+                        ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
+                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.SELECT, label));
                         if (minecraft != null) {
                             minecraft.setScreen(null);
                         }
@@ -190,10 +190,10 @@ public class MemoryCardScreen extends Screen {
             removeLabelButtons[i] = Button.builder(
                     Component.translatable("gui.instruction_ae.button.memory_card.remove").withStyle(ChatFormatting.RED),
                     (b) -> {
-                        ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new ClearLabelPacket(label));
-                        labelTags.remove(label);
-                        if (tag.getString(TAG_KEY_LABEL_NOW).equals(label)) {
-                            tag.putString(TAG_KEY_LABEL_NOW, "");
+                        ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
+                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CLEAR, label));
+                        if (minecraft != null && minecraft.player != null) {
+                            MemoryCard.clearLabel(minecraft.player.getMainHandItem(), label);
                         }
                         rebuildLabelList(top, labelTags, count);
                     }
@@ -285,17 +285,14 @@ public class MemoryCardScreen extends Screen {
 
     private void addSetLabelAndQuit() {
         String name = searchBox.getValue();
-        if (!name.isEmpty()) {
-            if (!tag.contains(TAG_KEY_LABELS)) {
-                tag.put(TAG_KEY_LABELS, new CompoundTag());
+        if (name != null && !name.isBlank()) {
+            if (minecraft != null && minecraft.player != null) {
+                ItemStack stack = minecraft.player.getMainHandItem();
+                MemoryCard.addLabel(stack, name);
+                MemoryCard.selectLabel(stack, name);
             }
-            CompoundTag labels = tag.getCompound(TAG_KEY_LABELS);
-            if (!labels.contains(name)) {
-                labels.putLongArray(name, new long[0]);
-                ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new AddLabelPacket(name));
-            }
-            ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new SetLabelPacket(name));
-            tag.putString(TAG_KEY_LABEL_NOW, name);
+            ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
+                    new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CREATE, name));
         }
         if (this.minecraft != null) this.minecraft.setScreen(null);
     }

@@ -30,8 +30,8 @@ public class ProgramTextPacket {
 
     public static void encode(ProgramTextPacket packet, FriendlyByteBuf buf) {
         buf.writeBlockPos(packet.pos);
-        buf.writeUtf(packet.programText,MAX_PROGRAM_TEXT_SIZE);
-        buf.writeUtf(packet.lang.getID());
+        buf.writeUtf(packet.programText, MAX_PROGRAM_TEXT_SIZE);
+        buf.writeUtf(packet.lang == null ? "" : packet.lang.getID());
     }
 
     public static ProgramTextPacket decode(FriendlyByteBuf buf) {
@@ -47,6 +47,7 @@ public class ProgramTextPacket {
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
             if(player == null) return;
+            if(packet.lang == null) return;
             if(!player.canReach(packet.pos, 0.5)) return;
             Level level = player.level();
             if(!level.isLoaded(packet.pos)) return;
