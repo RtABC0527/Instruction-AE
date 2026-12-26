@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

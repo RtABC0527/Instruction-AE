@@ -1,15 +1,10 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.services.resource.resource.ResourceStack;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig.TransferStrategy;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 
 /**
  * Planning stage: performs every simulate call once and produces a concrete {@link TransferPlan}.

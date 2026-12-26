@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.event;
 
-import com.github.rtabc.instruction_ae.program.program.convert.ProgramFunction;
+import com.github.rtabc.instruction_ae.program.convert.ProgramFunction;
 
 import java.util.ArrayList;
 import java.util.HashSet;

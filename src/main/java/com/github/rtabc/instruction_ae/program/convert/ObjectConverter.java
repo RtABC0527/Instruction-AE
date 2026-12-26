@@ -1,4 +1,4 @@
-package com.github.rtabc.instruction_ae.program.program.convert;
+package com.github.rtabc.instruction_ae.program.convert;
 
 import java.util.HashMap;
 import java.util.List;

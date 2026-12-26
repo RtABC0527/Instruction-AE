@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript.API;
 
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.services.transfer.TransferConfig;
 import org.graalvm.polyglot.HostAccess;
 

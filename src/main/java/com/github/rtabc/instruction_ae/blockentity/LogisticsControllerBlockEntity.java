@@ -1,6 +1,9 @@
 package com.github.rtabc.instruction_ae.blockentity;
 
-import appeng.api.networking.*;
+import appeng.api.networking.GridFlags;
+import appeng.api.networking.GridHelper;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.energy.IAEPowerStorage;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
@@ -13,7 +16,7 @@ import com.github.rtabc.instruction_ae.init.ModBlockEntities;
 import com.github.rtabc.instruction_ae.init.ModBlocks;
 import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramExecutionBudget;
+import com.github.rtabc.instruction_ae.program.execute.ProgramExecutionBudget;
 import com.github.rtabc.instruction_ae.program.runtime.TickSchedule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

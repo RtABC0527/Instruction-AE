@@ -1,4 +1,4 @@
-package com.github.rtabc.instruction_ae.program.program.execute;
+package com.github.rtabc.instruction_ae.program.execute;
 
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.storage.IStorageService;

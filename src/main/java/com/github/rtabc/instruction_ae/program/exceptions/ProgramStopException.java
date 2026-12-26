@@ -1,4 +1,4 @@
-package com.github.rtabc.instruction_ae.program.program.exceptions;
+package com.github.rtabc.instruction_ae.program.exceptions;
 
 public class ProgramStopException extends RuntimeException {
     public ProgramStopException(String message) {

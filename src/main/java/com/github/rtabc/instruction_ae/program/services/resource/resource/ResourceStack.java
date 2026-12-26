@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.program.services.resource.resource;
 
-import com.github.rtabc.instruction_ae.program.program.convert.ObjectConverter;
+import com.github.rtabc.instruction_ae.program.convert.ObjectConverter;
 
 public record ResourceStack(ResourceKey key, long amount) {
 

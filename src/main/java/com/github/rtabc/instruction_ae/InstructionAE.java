@@ -1,8 +1,9 @@
 package com.github.rtabc.instruction_ae;
 
+import com.github.rtabc.instruction_ae.init.*;
 import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.program.langs.JavaScript.JavaScriptLanguage;
-import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
+import com.github.rtabc.instruction_ae.program.langs.ProgramLangRegistries;
 import com.github.rtabc.instruction_ae.program.services.resource.energy.EnergyResourceParser;
 import com.github.rtabc.instruction_ae.program.services.resource.fluid.FluidResourceParser;
 import com.github.rtabc.instruction_ae.program.services.resource.item.ItemResourceParser;
@@ -13,7 +14,6 @@ import com.github.rtabc.instruction_ae.program.services.transfer.port.EnergyBloc
 import com.github.rtabc.instruction_ae.program.services.transfer.port.FluidBlockPort;
 import com.github.rtabc.instruction_ae.program.services.transfer.port.ItemBlockPort;
 import com.mojang.logging.LogUtils;
-import com.github.rtabc.instruction_ae.init.*;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;

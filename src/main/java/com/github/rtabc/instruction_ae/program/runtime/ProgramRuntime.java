@@ -1,17 +1,13 @@
 package com.github.rtabc.instruction_ae.program.runtime;
 
 import com.github.rtabc.instruction_ae.blockentity.ProgramHost;
-import com.github.rtabc.instruction_ae.program.event.EventBus;
-import com.github.rtabc.instruction_ae.program.event.EventQueue;
-import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
-import com.github.rtabc.instruction_ae.program.event.ProgramEventSink;
-import com.github.rtabc.instruction_ae.program.event.ProgramTickEvent;
-import com.github.rtabc.instruction_ae.program.program.ProgramLangRegistries;
-import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
-import com.github.rtabc.instruction_ae.program.program.ProgramSession;
-import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContextImpl;
+import com.github.rtabc.instruction_ae.program.event.*;
+import com.github.rtabc.instruction_ae.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContextImpl;
+import com.github.rtabc.instruction_ae.program.langs.ProgramLangRegistries;
+import com.github.rtabc.instruction_ae.program.langs.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.langs.ProgramSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

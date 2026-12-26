@@ -1,13 +1,12 @@
 package com.github.rtabc.instruction_ae.program.services.transfer;
 
-import com.github.rtabc.instruction_ae.program.program.convert.ObjectConverter;
+import com.github.rtabc.instruction_ae.program.convert.ObjectConverter;
 import net.minecraft.core.Direction;
 import org.graalvm.polyglot.HostAccess;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Locale;
-
 import javax.annotation.Nullable;
+import java.util.Locale;
 
 /**
  * Transfer parameters.

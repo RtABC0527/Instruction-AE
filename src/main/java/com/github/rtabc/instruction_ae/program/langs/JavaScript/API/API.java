@@ -1,9 +1,9 @@
 package com.github.rtabc.instruction_ae.program.langs.JavaScript.API;
 
 import com.github.rtabc.instruction_ae.program.event.EventRegistry;
+import com.github.rtabc.instruction_ae.program.exceptions.ProgramStopException;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.langs.JavaScript.convert.JSFunction;
-import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramStopException;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
 import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.Value;
 

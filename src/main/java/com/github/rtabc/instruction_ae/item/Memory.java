@@ -1,6 +1,6 @@
 package com.github.rtabc.instruction_ae.item;
 
-import com.github.rtabc.instruction_ae.program.program.ProgramLanguage;
+import com.github.rtabc.instruction_ae.program.langs.ProgramLanguage;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 

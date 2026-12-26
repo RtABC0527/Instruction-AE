@@ -1,7 +1,7 @@
-package com.github.rtabc.instruction_ae.program.program;
+package com.github.rtabc.instruction_ae.program.langs;
 
-import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Supplier;

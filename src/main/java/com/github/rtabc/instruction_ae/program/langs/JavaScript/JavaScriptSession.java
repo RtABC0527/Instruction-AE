@@ -2,10 +2,10 @@ package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 
 import com.github.rtabc.instruction_ae.program.event.EventRegistry;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
+import com.github.rtabc.instruction_ae.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.langs.JavaScript.API.API;
-import com.github.rtabc.instruction_ae.program.program.ProgramSession;
-import com.github.rtabc.instruction_ae.program.program.exceptions.ProgramException;
-import com.github.rtabc.instruction_ae.program.program.execute.ProgramContext;
+import com.github.rtabc.instruction_ae.program.langs.ProgramSession;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Source;
