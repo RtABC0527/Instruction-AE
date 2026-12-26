@@ -123,15 +123,21 @@ API.log("moving 64 iron");
 
 写进服务器日志（暂时不在游戏内显示），同时计入日志行数预算。
 
-## 7. 读 ME 库存
+## 7. ME 库存与搬运
 
 ```js
 API.ME.isConnected();                 // 控制器是否接在 ME 网络上
 API.ME.getCount("minecraft:iron_ingot");
 API.ME.has("minecraft:iron_ingot");
+
+const me = API.ME.get();              // StoragePort；未连接时为 null
+API.IO.transfer(src, me, API.resource.item("minecraft:iron_ingot", 64));
+API.IO.transfer(me, dst, API.resource.fluid("minecraft:water", 1000));
 ```
 
-只读。目前 ME 还不能直接当 `transfer` 的源或目标。
+`API.ME.get()` 把 ME 网络作为 `StoragePort` 返回，可直接当 `API.IO.transfer` 的源或目标；
+控制器没有 ME 连接时返回 `null`。AE 存储支持物品和流体；能量没有对应的 AE key，
+不能通过 ME 搬运。
 
 ## 8. 预算与限制
 

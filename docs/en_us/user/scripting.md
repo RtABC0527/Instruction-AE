@@ -126,15 +126,21 @@ API.log("moving 64 iron");
 
 Writes to the server log (not shown to players yet) and counts against the log-line budget.
 
-## 7. Reading ME stock
+## 7. ME stock and transfer
 
 ```js
 API.ME.isConnected();                 // is the controller on an ME network
 API.ME.getCount("minecraft:iron_ingot");
 API.ME.has("minecraft:iron_ingot");
+
+const me = API.ME.get();              // StoragePort, or null when disconnected
+API.IO.transfer(src, me, API.resource.item("minecraft:iron_ingot", 64));
+API.IO.transfer(me, dst, API.resource.fluid("minecraft:water", 1000));
 ```
 
-Read only. ME cannot be used as a `transfer` endpoint yet.
+`API.ME.get()` returns the ME network as a `StoragePort` usable as a source or target of
+`API.IO.transfer`. It is `null` when the controller has no ME connection. AE storage supports
+items and fluids; energy has no AE key and cannot be transferred through it.
 
 ## 8. Budget and limits
 
