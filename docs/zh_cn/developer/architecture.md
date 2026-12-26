@@ -56,7 +56,7 @@ API.IO.transfer
 | `block` / `blockentity` | 控制器方块（外观、交互、破坏掉落）与实体（内存槽、升级、标签、程序校验） |
 | `item` | `Memory`（程序）与 `MemoryCard`（标签） |
 | `menu` / `screen` | AE2 菜单与界面：控制器、编程页、标签页 |
-| `network` | 3 个封包：程序文本、内存卡标签动作、方块高亮 |
+| `network` | 2 个封包：程序文本、内存卡标签动作 |
 | `program/event` | 事件接口、tick 事件、有界队列、总线 |
 | `program/runtime` | 调度器、运行时、注册表、相位数学 |
 | `program/program` | 语言注册表、`ProgramSession`、`ProgramContext`、预算、异常 |

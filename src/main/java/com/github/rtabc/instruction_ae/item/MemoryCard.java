@@ -2,14 +2,11 @@ package com.github.rtabc.instruction_ae.item;
 
 import com.github.rtabc.instruction_ae.blockentity.ProgramHost;
 import com.github.rtabc.instruction_ae.init.ModItems;
-import com.github.rtabc.instruction_ae.network.HighlightBlockPacket;
-import com.github.rtabc.instruction_ae.network.ModNetworkHandler;
 import com.github.rtabc.instruction_ae.screen.MemoryCardScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -18,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -188,20 +184,10 @@ public class MemoryCard extends Item {
         if (!positions.contains(pos)) {
             //if not found,add pos
             positions.add(pos);
-            ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.send(
-                    PacketDistributor.PLAYER.with(() -> (ServerPlayer) player),
-                    new HighlightBlockPacket(labelNow, pos, HighlightBlockPacket.Action.ADD)
-            );
-
             player.displayClientMessage(Component.translatable("info.instruction_ae.block_added", pos.toShortString(), labelNow), true);
         } else {
             //if found,remove pos
             positions.remove(pos);
-            ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.send(
-                    PacketDistributor.PLAYER.with(() -> (ServerPlayer) player),
-                    new HighlightBlockPacket(labelNow, pos, HighlightBlockPacket.Action.REMOVE)
-            );
-
             player.displayClientMessage(Component.translatable("info.instruction_ae.block_removed", pos.toShortString(), labelNow), true);
         }
 

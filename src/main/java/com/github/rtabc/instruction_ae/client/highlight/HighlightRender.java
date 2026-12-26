@@ -12,8 +12,11 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,7 +39,8 @@ public class HighlightRender {
     private static final Logger log = LoggerFactory.getLogger(HighlightRender.class);
 
     private static double FOV = 70.0;
-    private static ItemStack last = ItemStack.EMPTY;
+    private static Item lastItem = Items.AIR;
+    private static CompoundTag lastLabels;
 
     private static final int MAX_LABELS_RENDERED = 200;
 
@@ -97,14 +101,18 @@ public class HighlightRender {
         if (mc.level == null) return;
 
         ItemStack hold = mc.player.getMainHandItem();
-        if (hold != last) {
-            last = hold;
+        Item item = hold.getItem();
+        boolean isCard = item == ModItems.MEMORY_CARD.get();
+        CompoundTag labels = isCard
+                ? (hold.getTag() == null ? new CompoundTag() : hold.getTag().getCompound(TAG_KEY_LABELS))
+                : null;
+        if (item != lastItem || !Objects.equals(labels, lastLabels)) {
+            lastItem = item;
+            lastLabels = labels == null ? null : labels.copy();
             ClientHighlightManager.clear();
-            if(hold.is(ModItems.MEMORY_CARD.get())){
-                Set<String> keys = hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getAllKeys();
-
-                for (String key : keys) {
-                    Set<BlockPos> pos = Arrays.stream(hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getLongArray(key))
+            if (isCard) {
+                for (String key : labels.getAllKeys()) {
+                    Set<BlockPos> pos = Arrays.stream(labels.getLongArray(key))
                             .mapToObj(BlockPos::of)
                             .filter(p -> mc.level.isLoaded(p))
                             .collect(Collectors.toUnmodifiableSet());
