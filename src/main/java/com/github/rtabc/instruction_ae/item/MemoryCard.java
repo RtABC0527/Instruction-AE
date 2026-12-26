@@ -43,6 +43,11 @@ public class MemoryCard extends Item {
     public static final String TAG_KEY_LABEL_NOW = "labelNow";
     public static final String TAG_KEY_LABELS = "labels";
 
+    public static final int MAX_LABEL_NAME_LENGTH = 32;
+    public static final int MAX_LABEL_COUNT = 64;
+    public static final int MAX_POSITIONS_PER_LABEL = 4096;
+    public static final int MAX_TOTAL_POSITIONS = 16384;
+
     public MemoryCard() {
         super(new Item.Properties().stacksTo(1));
     }
@@ -87,11 +92,15 @@ public class MemoryCard extends Item {
 
     /** Adds a label as an empty position list; returns true when the card changed. */
     public static boolean addLabel(ItemStack stack, String label) {
-        if (!isMemoryCard(stack) || label == null || label.isBlank()) {
+        if (!isMemoryCard(stack) || label == null || label.isBlank()
+                || label.length() > MAX_LABEL_NAME_LENGTH) {
             return false;
         }
         CompoundTag labels = stack.getOrCreateTagElement(TAG_KEY_LABELS);
         if (labels.contains(label)) {
+            return false;
+        }
+        if (labels.size() >= MAX_LABEL_COUNT) {
             return false;
         }
         labels.putLongArray(label, new long[0]);
@@ -182,7 +191,14 @@ public class MemoryCard extends Item {
                 .toList());
 
         if (!positions.contains(pos)) {
-            //if not found,add pos
+            boolean labelMissing = !labels.contains(labelNow);
+            if (labelNow.length() > MAX_LABEL_NAME_LENGTH
+                    || (labelMissing && labels.size() >= MAX_LABEL_COUNT)
+                    || positions.size() >= MAX_POSITIONS_PER_LABEL
+                    || totalPositions(labels) >= MAX_TOTAL_POSITIONS) {
+                player.displayClientMessage(Component.translatable("warn.instruction_ae.label_limit_reached"), true);
+                return;
+            }
             positions.add(pos);
             player.displayClientMessage(Component.translatable("info.instruction_ae.block_added", pos.toShortString(), labelNow), true);
         } else {
@@ -200,5 +216,13 @@ public class MemoryCard extends Item {
         tag.put(TAG_KEY_LABELS, labels);
         stack.setTag(tag);
         player.getInventory().setChanged();
+    }
+
+    private static int totalPositions(CompoundTag labels) {
+        int total = 0;
+        for (String key : labels.getAllKeys()) {
+            total += labels.getLongArray(key).length;
+        }
+        return total;
     }
 }

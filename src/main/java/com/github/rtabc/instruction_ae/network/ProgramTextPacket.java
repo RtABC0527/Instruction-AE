@@ -1,6 +1,7 @@
 package com.github.rtabc.instruction_ae.network;
 
 import com.github.rtabc.instruction_ae.blockentity.LogisticsControllerBlockEntity;
+import com.github.rtabc.instruction_ae.menu.LogisticsControllerMenu;
 import com.github.rtabc.instruction_ae.program.langs.ProgramLangRegistries;
 import com.github.rtabc.instruction_ae.program.langs.ProgramLanguage;
 import net.minecraft.core.BlockPos;
@@ -53,8 +54,11 @@ public class ProgramTextPacket {
             if(!level.isLoaded(packet.pos)) return;
             BlockEntity be = level.getBlockEntity(packet.pos);
 
-
-            if (be instanceof LogisticsControllerBlockEntity logisticsControllerBlockEntity){
+            if (be instanceof LogisticsControllerBlockEntity logisticsControllerBlockEntity) {
+                if (!(player.containerMenu instanceof LogisticsControllerMenu menu)
+                        || menu.getHost() != logisticsControllerBlockEntity) {
+                    return;
+                }
                 ItemStack stack = logisticsControllerBlockEntity
                         .getItemHandler()
                         .getStackInSlot(0);

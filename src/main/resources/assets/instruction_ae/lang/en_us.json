@@ -11,6 +11,7 @@
 
   "gui.instruction_ae.title.logistics_controller.program": "Instruction Logistics Controller:Programming Page",
   "gui.instruction_ae.button.logistics_controller.save_program": "Save & Quit",
+  "gui.instruction_ae.button.logistics_controller.cancel_program": "Cancel",
   "gui.instruction_ae.multiline_editbox.logistics_controller.programming": "Start programming...",
 
   "gui.instruction_ae.text.memory_card.label_now": "Label now: %s",
@@ -28,11 +29,13 @@
   "warn.instruction_ae.incorrect_lang": "You're trying to open programming page with incorrect language. It should be %s.",
   "warn.instruction_ae.program_text_too_long": "Program text is too long to save",
 
+  "info.instruction_ae.program_saved": "Program saved",
   "info.instruction_ae.block_added": "Added %s to %s",
   "info.instruction_ae.block_removed": "Removed %s from %s",
   "info.instruction_ae.navigating": "Navigating to %s",
 
   "warn.instruction_ae.no_label_selected": "No label selected",
+  "warn.instruction_ae.label_limit_reached": "Label or position limit reached",
   "info.instruction_ae.labels_applied": "Applied %s labels (%s blocks) to the controller",
   "warn.instruction_ae.empty_labels_ignored": "%s labels had no blocks and were ignored",
   "warn.instruction_ae.no_usable_labels": "No usable labels, keep its own data"

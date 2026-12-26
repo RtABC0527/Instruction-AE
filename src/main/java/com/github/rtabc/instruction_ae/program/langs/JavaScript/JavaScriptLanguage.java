@@ -93,7 +93,15 @@ public class JavaScriptLanguage implements ProgramLanguage {
         try {
             context.interrupt(Duration.ofMillis(1));
         } catch (TimeoutException e) {
-            LOGGER.warn("Script over {}ms, interrupt requested.", maxMillis);
+            // Give the interrupt request a second chance before reporting a stuck script.
+            try {
+                context.interrupt(Duration.ofMillis(50));
+            } catch (TimeoutException retry) {
+                LOGGER.error("Script over {}ms could not be interrupted; context may still be running.",
+                        maxMillis);
+            } catch (IllegalStateException ignored) {
+                // context closed
+            }
         } catch (IllegalStateException ignored) {
             // context closed
         }

@@ -37,6 +37,7 @@ public final class ProgramRuntime implements ProgramEventSink {
     private ProgramSession session;
     private int sessionRevision = -1;
     private boolean prepared;
+    private boolean powerBlocked;
 
     /**
      * What this runtime is subscribed to right now.
@@ -106,14 +107,21 @@ public final class ProgramRuntime implements ProgramEventSink {
             return;
         }
         if (!host.consumeExecutionPower()) {
+            // Do not lose a one-shot event just because the controller cannot pay right now.
+            // The scheduler stops this runtime for the current pass and retries next tick.
+            queue.offer(event);
+            powerBlocked = true;
             return;
         }
+        powerBlocked = false;
 
         try {
             host.getBudget().reset();
             session.dispatch(context(), event);
         } catch (ProgramException | RuntimeException e) {
-            LOG.info(e.getMessage());
+            LOG.warn("Program at {} {} (rev {}, topic '{}') failed with {}: {}",
+                    dimension(), host.getBlockPos(), host.getProgramRevision(), event.topic(),
+                    e.getClass().getSimpleName(), e.getMessage());
         }
 
         // Handlers may have been registered or removed while dispatching.
@@ -150,7 +158,9 @@ public final class ProgramRuntime implements ProgramEventSink {
             }
         } catch (ProgramException | RuntimeException e) {
             session = null;
-            LOG.info("Program setup failed at {}: {}", host.getBlockPos(), e.getMessage());
+            LOG.warn("Program setup failed at {} {} (rev {}, {}): {}",
+                    dimension(), host.getBlockPos(), host.getProgramRevision(),
+                    e.getClass().getSimpleName(), e.getMessage());
         }
 
         refreshSubscriptions();
@@ -182,6 +192,10 @@ public final class ProgramRuntime implements ProgramEventSink {
         return new ProgramContextImpl(host);
     }
 
+    private String dimension() {
+        return host.getLevel() == null ? "<unloaded>" : host.getLevel().dimension().location().toString();
+    }
+
     private void closeSession() {
         if (session != null) {
             session.close();
@@ -200,6 +214,16 @@ public final class ProgramRuntime implements ProgramEventSink {
         EventBus.get().unsubscribe(this);
     }
 
+    /** Clears the per-pass power flag before the scheduler tries this runtime again. */
+    public void beginSchedulerPass() {
+        powerBlocked = false;
+    }
+
+    /** True when this runtime must stop draining because it could not pay for the next event. */
+    public boolean isPowerBlocked() {
+        return powerBlocked;
+    }
+
     /** Drains the queue. Returns the number of events dispatched. */
     public int drain() {
         return drain(Integer.MAX_VALUE);
@@ -213,7 +237,7 @@ public final class ProgramRuntime implements ProgramEventSink {
     public int drain(int maxEvents) {
         int dispatched = 0;
         ProgramEvent event;
-        while (dispatched < maxEvents && (event = queue.poll()) != null) {
+        while (dispatched < maxEvents && !powerBlocked && (event = queue.poll()) != null) {
             dispatch(event);
             dispatched++;
         }

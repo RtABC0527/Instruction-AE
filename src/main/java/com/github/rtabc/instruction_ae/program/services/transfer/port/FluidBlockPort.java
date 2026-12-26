@@ -22,10 +22,12 @@ public final class FluidBlockPort implements ResourcePort {
 
     private final IFluidHandler insertHandler;
     private final IFluidHandler extractHandler;
+    private final BlockEntity storageIdentity;
 
-    private FluidBlockPort(IFluidHandler insertHandler, IFluidHandler extractHandler) {
+    private FluidBlockPort(IFluidHandler insertHandler, IFluidHandler extractHandler, BlockEntity storageIdentity) {
         this.insertHandler = insertHandler;
         this.extractHandler = extractHandler;
+        this.storageIdentity = storageIdentity;
     }
 
     @Nullable
@@ -47,7 +49,12 @@ public final class FluidBlockPort implements ResourcePort {
         if (insert == null && extract == null) {
             return null;
         }
-        return new FluidBlockPort(insert, extract);
+        return new FluidBlockPort(insert, extract, be);
+    }
+
+    @Override
+    public Object storageIdentity() {
+        return storageIdentity;
     }
 
     @Override

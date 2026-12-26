@@ -57,7 +57,7 @@ API.on("tick", () => {
 | Power/channel lost | Paused; resumes where it left off, variables preserved |
 | Memory pulled out | Program unloaded, execution stops |
 | Program edited | Session rebuilt, variables reset |
-| An event arrives for a topic with a handler | Energy is paid for that event; it is skipped if neither the cache nor the AE grid can cover it |
+| An event arrives for a topic with a handler | Energy is paid for that event; if neither the cache nor the AE grid can cover it, the event stays queued and is retried next tick |
 | Energy card installed | Halves the per-event cost and doubles the internal energy cache |
 
 The controller has a separate AE energy cache (10000 AE base, doubled per energy card). Each

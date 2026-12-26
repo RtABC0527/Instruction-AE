@@ -161,6 +161,7 @@ items and fluids; energy has no AE key and cannot be transferred through it.
 - Handler exception: logged, session survives, the next event continues.
 - Once the shared per-tick budget is used, remaining events stay queued for the next tick; the
   starting controller rotates every pass. A single dispatch is still bounded by its own watchdog.
+- If an event cannot pay its energy cost, it stays queued and is retried next tick.
 
 ## 9. Common errors
 
@@ -173,3 +174,4 @@ items and fluids; energy has no AE key and cannot be transferred through it.
 | Handlers stop and variables reset | session rebuilt: program edited, or watchdog fired |
 | `getBlocksByLabel` always empty | label not submitted, no blocks in it, or blocks unloaded |
 | `port contract violated` / `getReasonCode() == "PORT_CONTRACT"` | a storage port reported a move outside the requested range; check the server log |
+| `getReasonCode() == "UNKNOWN"` | a target insert threw after extraction; its inventory state is unknown, so no blind rollback was attempted |

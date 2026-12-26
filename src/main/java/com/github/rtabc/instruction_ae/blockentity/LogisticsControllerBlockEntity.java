@@ -96,6 +96,7 @@ public class LogisticsControllerBlockEntity
         itemHandler.deserializeNBT(pTag.getCompound("inventory"));
         upgradeInventory.readFromNBT(pTag, "upgradeInventory");
         onUpgradesChanged();
+        applyLoadedPower();
         updateProgramFromMemory(itemHandler.getStackInSlot(MEMORY_SLOT));
     }
 

@@ -21,7 +21,8 @@ public class ProgramScreen extends Screen {
     private final String programText;
     private final ProgramLanguage lang;
 
-    private Button quitButton;
+    private Button saveButton;
+    private Button cancelButton;
     private MultiLineEditBox programEditor;
     protected ProgramScreen(Screen parent, BlockPos blockPos, @NotNull String programText, ProgramLanguage lang) {
         super(Component.translatable("gui.instruction_ae.title.logistics_controller.program"));
@@ -38,14 +39,21 @@ public class ProgramScreen extends Screen {
         int x = (width-176) / 2;
         int y = (height-166) / 2;
 
-        this.quitButton = Button.builder(
+        this.saveButton = Button.builder(
                         Component.translatable("gui.instruction_ae.button.logistics_controller.save_program"),
                         (UnUsedVar) -> {
-                            sendMsgAndQuit(programEditor.getValue());
+                            saveAndQuit();
                         })
                 .bounds(x, y+166,80,20)
                 .build();
-        this.addRenderableWidget(quitButton);
+        this.addRenderableWidget(saveButton);
+
+        this.cancelButton = Button.builder(
+                        Component.translatable("gui.instruction_ae.button.logistics_controller.cancel_program"),
+                        (UnUsedVar) -> closeToParent())
+                .bounds(x+96, y+166,80,20)
+                .build();
+        this.addRenderableWidget(cancelButton);
 
         this.programEditor = new MultiLineEditBox(
                 this.font,
@@ -67,23 +75,31 @@ public class ProgramScreen extends Screen {
     @Override
     public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
         if(pKeyCode == GLFW.GLFW_KEY_ESCAPE){
-            sendMsgAndQuit(programEditor.getValue());
+            saveAndQuit();
+            return true;
         }
         return super.keyPressed(pKeyCode, pScanCode, pModifiers);
     }
 
-    private void sendMsgAndQuit(String programText){
-        if(programText.isEmpty()) return;
-        if(programText.equals(this.programText)) return;
-        if(programText.length() >= MAX_PROGRAM_TEXT_SIZE) {
-            if (this.minecraft != null) {
-                if (this.minecraft.player != null) {
-                    this.minecraft.player.sendSystemMessage(Component.translatable("warn.instruction_ae.program_text_too_long"));
-                }
+    private boolean saveAndQuit() {
+        String programText = programEditor.getValue();
+        if (programText.length() >= MAX_PROGRAM_TEXT_SIZE) {
+            if (this.minecraft != null && this.minecraft.player != null) {
+                this.minecraft.player.sendSystemMessage(Component.translatable("warn.instruction_ae.program_text_too_long"));
             }
-            return;
+            return false;
         }
-        ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new ProgramTextPacket(this.blockPos,programText,lang));
+        if (!programText.equals(this.programText)) {
+            ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(new ProgramTextPacket(this.blockPos, programText, lang));
+            if (this.minecraft != null && this.minecraft.player != null) {
+                this.minecraft.player.displayClientMessage(Component.translatable("info.instruction_ae.program_saved"), true);
+            }
+        }
+        closeToParent();
+        return true;
+    }
+
+    private void closeToParent() {
         if (this.minecraft != null) {
             this.minecraft.setScreen(parent);
         }

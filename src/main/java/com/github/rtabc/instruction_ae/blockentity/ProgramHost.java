@@ -64,6 +64,8 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
     /** Internal AE power cache, separate from the network's shared storage. */
     private double internalCurrentPower;
     private double internalMaxPower = DEFAULT_MAX_POWER;
+    private double pendingInternalCurrentPower;
+    private boolean powerLoadPending;
     private final IEnergyStorage forgeEnergyAdapter;
     private LazyOptional<IEnergyStorage> forgeEnergyAdapterOptional;
 
@@ -199,8 +201,23 @@ public abstract class ProgramHost extends BlockEntity implements IInWorldGridNod
     public void load(@NotNull CompoundTag tag) {
         super.load(tag);
         labels = tag.getCompound("labels");
-        owner = tag.getUUID("owner");
-        this.setInternalCurrentPower(tag.getDouble("internalCurrentPower"));
+        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        // The concrete host still has to restore its upgrades (and therefore its cache
+        // capacity) before this value can be clamped safely.
+        pendingInternalCurrentPower = tag.getDouble("internalCurrentPower");
+        powerLoadPending = true;
+    }
+
+    /**
+     * Applies the cached power read from disk. Concrete hosts call this after restoring
+     * upgrades and recomputing the cache capacity.
+     */
+    protected final void applyLoadedPower() {
+        if (!powerLoadPending) {
+            return;
+        }
+        powerLoadPending = false;
+        this.setInternalCurrentPower(pendingInternalCurrentPower);
     }
 
     // --- internal AE power cache, modeled after AE2's machine buffer ---------

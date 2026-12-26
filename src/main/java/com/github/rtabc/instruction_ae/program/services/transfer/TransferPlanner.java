@@ -45,16 +45,20 @@ public final class TransferPlanner {
         Map<ResourcePort, Long> reservedIn = new IdentityHashMap<>();
 
         List<ResourcePort> targetOrder = ordered(targets, config.getStrategy(), random);
-        for (int i = 0; i < targetOrder.size() && planned < total; i++) {
-            if (moves.size() >= maxMoves || budget.remainingMillis() <= 0) {
-                break;
+        try {
+            for (int i = 0; i < targetOrder.size() && planned < total; i++) {
+                if (moves.size() >= maxMoves || budget.remainingMillis() <= 0) {
+                    break;
+                }
+                long share = share(config.getStrategy(), total - planned, targetOrder.size() - i);
+                if (share <= 0) {
+                    continue;
+                }
+                planned += pull(want, sources, targetOrder.get(i), share,
+                        config, budget, random, moves, maxMoves, reservedOut, reservedIn);
             }
-            long share = share(config.getStrategy(), total - planned, targetOrder.size() - i);
-            if (share <= 0) {
-                continue;
-            }
-            planned += pull(want, sources, targetOrder.get(i), share,
-                    config, budget, random, moves, maxMoves, reservedOut, reservedIn);
+        } catch (PortSimulationException e) {
+            return TransferPlan.failed(e.getMessage());
         }
 
         return new TransferPlan(List.copyOf(moves), planned);
@@ -88,14 +92,16 @@ public final class TransferPlanner {
             }
 
             ResourcePort source = sourceOrder.get(i);
-            if (source == target) {
+            if (sameStorage(source, target)) {
                 // Extracting and inserting into the same handler would double-count its stock.
                 continue;
             }
 
             long alreadyOut = reservedOut.getOrDefault(source, 0L);
             // Simulate for "what we still want" plus "what this plan already took", then subtract.
-            long available = source.simulateExtract(want.withAmount(addSaturated(share, alreadyOut)), config);
+            long sourceRequest = addSaturated(share, alreadyOut);
+            long available = simulateExtract(source,
+                    want.withAmount(sourceRequest), config, sourceRequest);
             long canGive = Math.max(0L, available - alreadyOut);
             if (canGive <= 0) {
                 continue;
@@ -106,7 +112,9 @@ public final class TransferPlanner {
             // Simulate for "what we still want" plus "what this plan already put there", then
             // subtract. simulateInsert returns what fits in this request, so asking for only
             // the remainder would make the earlier reservation look like missing capacity.
-            long free = target.simulateInsert(want.withAmount(addSaturated(probe, alreadyIn)), config);
+            long targetRequest = addSaturated(probe, alreadyIn);
+            long free = simulateInsert(target,
+                    want.withAmount(targetRequest), config, targetRequest);
             long canTake = Math.max(0L, free - alreadyIn);
             long feasible = Math.min(probe, canTake);
             if (feasible <= 0) {
@@ -159,6 +167,58 @@ public final class TransferPlanner {
             return left;
         }
         return left > Long.MAX_VALUE - right ? Long.MAX_VALUE : left + right;
+    }
+
+    private static boolean sameStorage(ResourcePort first, ResourcePort second) {
+        if (first == second) {
+            return true;
+        }
+        Object firstIdentity = first.storageIdentity();
+        Object secondIdentity = second.storageIdentity();
+        return firstIdentity != null && secondIdentity != null
+                && Objects.equals(firstIdentity, secondIdentity);
+    }
+
+    private static long simulateExtract(ResourcePort port,
+                                        ResourceStack stack,
+                                        TransferConfig config,
+                                        long requested) {
+        long result;
+        try {
+            result = port.simulateExtract(stack, config);
+        } catch (RuntimeException e) {
+            throw new PortSimulationException("simulateExtract failed at " + port.describe()
+                    + ": " + e.getMessage());
+        }
+        if (result < 0 || result > requested) {
+            throw new PortSimulationException("simulateExtract at " + port.describe()
+                    + " returned " + result + " for a request of " + requested);
+        }
+        return result;
+    }
+
+    private static long simulateInsert(ResourcePort port,
+                                       ResourceStack stack,
+                                       TransferConfig config,
+                                       long requested) {
+        long result;
+        try {
+            result = port.simulateInsert(stack, config);
+        } catch (RuntimeException e) {
+            throw new PortSimulationException("simulateInsert failed at " + port.describe()
+                    + ": " + e.getMessage());
+        }
+        if (result < 0 || result > requested) {
+            throw new PortSimulationException("simulateInsert at " + port.describe()
+                    + " returned " + result + " for a request of " + requested);
+        }
+        return result;
+    }
+
+    private static final class PortSimulationException extends RuntimeException {
+        private PortSimulationException(String message) {
+            super(message);
+        }
     }
 
     private static List<ResourcePort> ordered(List<ResourcePort> ports, TransferStrategy strategy, Random random) {

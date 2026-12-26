@@ -114,14 +114,18 @@ public class HighlightRender {
                 for (String key : labels.getAllKeys()) {
                     Set<BlockPos> pos = Arrays.stream(labels.getLongArray(key))
                             .mapToObj(BlockPos::of)
-                            .filter(p -> mc.level.isLoaded(p))
                             .collect(Collectors.toUnmodifiableSet());
                     ClientHighlightManager.setAll(key, pos);
                 }
             }
         }
 
-        Set<BlockPos> blockPosSet = ClientHighlightManager.getAll();
+        Set<BlockPos> blockPosSet = new HashSet<>();
+        for (BlockPos pos : ClientHighlightManager.getAll()) {
+            if (mc.level.isLoaded(pos)) {
+                blockPosSet.add(pos);
+            }
+        }
         if (blockPosSet.isEmpty()) return;
 
         Vec3 camera = event.getCamera().getPosition();
@@ -172,17 +176,19 @@ public class HighlightRender {
 
         GuiGraphics g = event.getGuiGraphics();
         int rendered = 0;
+        double renderDistanceBlocks = mc.options.renderDistance().get() * 16.0;
 
         for (Map.Entry<BlockPos, Set<String>> entry : ClientHighlightManager.toPosLabelsMap().entrySet()) {
             if(rendered >= MAX_LABELS_RENDERED) return;
             BlockPos pos =  entry.getKey();
+            if (!mc.level.isLoaded(pos)) continue;
             Set<String> labels = entry.getValue();
 
             Vec3 worldPos = Vec3.atCenterOf(pos).add(0, 1.0, 0);
             Vec3 rel = worldPos.subtract(eye);
 
             double distSq = rel.lengthSqr();
-            if (distSq > mc.options.renderDistance().get()*16) continue;
+            if (distSq > renderDistanceBlocks * renderDistanceBlocks) continue;
 
             double depth = rel.dot(look);
             if (depth <= 0.1) continue;

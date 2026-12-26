@@ -11,6 +11,7 @@
 
   "gui.instruction_ae.title.logistics_controller.program": "指令物流控制器：编程页面",
   "gui.instruction_ae.button.logistics_controller.save_program": "保存并退出",
+  "gui.instruction_ae.button.logistics_controller.cancel_program": "取消",
   "gui.instruction_ae.multiline_editbox.logistics_controller.programming": "开始编程……",
 
   "gui.instruction_ae.text.memory_card.label_now": "当前标签：%s",
@@ -29,11 +30,13 @@
 
   "warn.instruction_ae.program_text_too_long": "程序文本过长，无法保存",
 
+  "info.instruction_ae.program_saved": "程序已保存",
   "info.instruction_ae.block_added": "已将 %s 添加到 %s",
   "info.instruction_ae.block_removed": "已将 %s 从 %s 移除",
   "info.instruction_ae.navigating": "定位至 %s",
 
   "warn.instruction_ae.no_label_selected": "未选择标签",
+  "warn.instruction_ae.label_limit_reached": "已达到标签或坐标数量上限",
   "info.instruction_ae.labels_applied": "已写入 %s 个标签、%s 个方块",
   "warn.instruction_ae.empty_labels_ignored": "有 %s 个标签没有绑定方块，已忽略",
   "warn.instruction_ae.no_usable_labels": "没有可用标签，保留原有数据"

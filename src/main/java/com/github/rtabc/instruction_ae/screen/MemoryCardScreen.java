@@ -290,6 +290,11 @@ public class MemoryCardScreen extends Screen {
                 ItemStack stack = minecraft.player.getMainHandItem();
                 MemoryCard.addLabel(stack, name);
                 MemoryCard.selectLabel(stack, name);
+                if (!MemoryCard.hasLabel(stack, name)) {
+                    minecraft.player.displayClientMessage(
+                            Component.translatable("warn.instruction_ae.label_limit_reached"), true);
+                    return;
+                }
             }
             ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
                     new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CREATE, name));
@@ -299,7 +304,7 @@ public class MemoryCardScreen extends Screen {
 
     private static List<String> getPage(List<String> labels, int page, int capacity, String search) {
         List<String> list = new ArrayList<>();
-        labels.stream().filter(l -> l.startsWith(search)).skip((long) (page-1) * capacity).limit(capacity).forEach(list::add);
+        labels.stream().filter(l -> l.contains(search)).skip((long) (page-1) * capacity).limit(capacity).forEach(list::add);
         return list;
     }
 

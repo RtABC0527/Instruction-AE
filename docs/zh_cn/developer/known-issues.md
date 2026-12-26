@@ -6,7 +6,7 @@
 |---|---|---|
 | 1 | `API.log` | 输出只写服务器日志，玩家在游戏里看不到（代码里有 TODO）。会正常计入日志行数预算 |
 | 2 | `WorldAPI.getBlocksByLabel` | 「标签不存在」「标签是空的」「方块未加载」三种情况都返回空数组，脚本无法区分 |
-| 3 | `MemoryCardScreen` | 搜索用 `contains`、翻页用 `startsWith`，页数对不上；只认主手物品 |
+| 3 | `MemoryCardScreen` | 只认主手物品；副手拿卡打开界面仍会操作主手那张卡 |
 | 4 | 事件源 | 只有 `tick` 一个 topic；`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
 | 5 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
 | 6 | `src/main/resources/.../ae2guide` | 引导资源存在，但从未注册 |

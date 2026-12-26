@@ -25,11 +25,16 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 @Mod.EventBusSubscriber(modid = InstructionAE.MODID, value = Dist.CLIENT)
 public class NavigationRender {
 
     private static final double NAV_STEP   = 2.0;//distance between two particle
     private static final int    NAV_POINTS = 20;//max number of particle
+    private static final int    MAX_PARTICLES_PER_UPDATE = 128;
 
 
     private static ItemStack last = ItemStack.EMPTY;
@@ -57,13 +62,21 @@ public class NavigationRender {
 
         Level level = player.level();
         Vec3 eye = player.getEyePosition();
-        for (BlockPos pos : ClientNavigationManager.getTargets()) {
+        List<BlockPos> targets = new ArrayList<>(ClientNavigationManager.getTargets());
+        targets.sort(Comparator.comparingDouble(
+                pos -> Vec3.atCenterOf(pos).distanceToSqr(player.position())));
+
+        int budget = MAX_PARTICLES_PER_UPDATE;
+        for (BlockPos pos : targets) {
+            if (budget <= 0) break;
             if (isDirectlyVisible(pos, player, eye)) {
                 level.addParticle(ParticleTypes.END_ROD,
                         pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5,
                         0, 0.05, 0);
-            }else {
-                for (int i = 0; i < NAV_POINTS; i++) {
+                budget--;
+            } else {
+                int count = Math.min(NAV_POINTS, budget);
+                for (int i = 0; i < count; i++) {
                     Vec3 particlePos = calcParticlePos(pos, i, player.position());
                     level.addParticle(ParticleTypes.END_ROD,
                             particlePos.x,
@@ -71,6 +84,7 @@ public class NavigationRender {
                             particlePos.z,
                             0, 0.05, 0);
                 }
+                budget -= count;
             }
         }
     }

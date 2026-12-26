@@ -23,10 +23,12 @@ public final class ItemBlockPort implements ResourcePort {
 
     private final IItemHandler insertHandler;
     private final IItemHandler extractHandler;
+    private final BlockEntity storageIdentity;
 
-    private ItemBlockPort(IItemHandler insertHandler, IItemHandler extractHandler) {
+    private ItemBlockPort(IItemHandler insertHandler, IItemHandler extractHandler, BlockEntity storageIdentity) {
         this.insertHandler = insertHandler;
         this.extractHandler = extractHandler;
+        this.storageIdentity = storageIdentity;
     }
 
     @Nullable
@@ -48,7 +50,12 @@ public final class ItemBlockPort implements ResourcePort {
         if (insert == null && extract == null) {
             return null;
         }
-        return new ItemBlockPort(insert, extract);
+        return new ItemBlockPort(insert, extract, be);
+    }
+
+    @Override
+    public Object storageIdentity() {
+        return storageIdentity;
     }
 
     @Override

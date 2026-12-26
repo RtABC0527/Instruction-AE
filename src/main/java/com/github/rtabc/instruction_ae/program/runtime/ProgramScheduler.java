@@ -53,6 +53,9 @@ public final class ProgramScheduler {
     /** Where the round-robin pass starts next time, per dimension. */
     private static final Map<ResourceKey<Level>, Integer> NEXT_RUNTIME = new HashMap<>();
 
+    /** Starting index in the per-tick dimension list, so no dimension starves the others. */
+    private static int nextLevelIndex;
+
     private static long lastWarnTick = Long.MIN_VALUE;
     private static long lastTickNanos;
     private static int lastDispatchCount;
@@ -74,11 +77,24 @@ public final class ProgramScheduler {
         long start = System.nanoTime();
         int dispatched = 0;
 
+        List<ServerLevel> levels = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            if (scriptBudgetExhausted(start)) {
-                break;
+            levels.add(level);
+        }
+        if (levels.isEmpty()) {
+            nextLevelIndex = 0;
+        } else {
+            int size = levels.size();
+            int startIndex = Math.floorMod(nextLevelIndex, size);
+            int processed = 0;
+            for (int i = 0; i < size; i++) {
+                if (scriptBudgetExhausted(start)) {
+                    break;
+                }
+                dispatched += tickLevel(levels.get((startIndex + i) % size), start);
+                processed++;
             }
-            dispatched += tickLevel(level, start);
+            nextLevelIndex = (startIndex + processed) % size;
         }
 
         long elapsed = System.nanoTime() - start;
@@ -124,12 +140,13 @@ public final class ProgramScheduler {
 
             // Same gate the old tick method applied: no channel/power or no program, no run.
             if (!runtime.isRunnable()) {
-                // Stale ticks are meaningless once the runtime is idle again.
-                runtime.queue().clear();
+                // Ticks are stale while idle, but future one-shot events must survive.
+                runtime.queue().clearTopic(ProgramTickEvent.TOPIC);
                 processed++;
                 continue;
             }
 
+            runtime.beginSchedulerPass();
             if (runtime.isDue(gameTime)) {
                 EventBus.get().publish(runtime, new ProgramTickEvent(gameTime, runtime.nextSequence()));
             }
@@ -137,6 +154,7 @@ public final class ProgramScheduler {
             // One event at a time, so the shared budget is checked between events.
             int handled = 0;
             while (handled < MAX_DISPATCHES_PER_RUNTIME
+                    && !runtime.isPowerBlocked()
                     && !runtime.queue().isEmpty()
                     && !scriptBudgetExhausted(startNanos)) {
                 dispatched += runtime.drain(1);
@@ -166,6 +184,7 @@ public final class ProgramScheduler {
     public static void onServerStopping(ServerStoppingEvent event) {
         ProgramRuntimeRegistry.clearAll();
         NEXT_RUNTIME.clear();
+        nextLevelIndex = 0;
         EventBus.get().clear();
     }
 

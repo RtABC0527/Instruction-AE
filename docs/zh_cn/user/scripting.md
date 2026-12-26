@@ -157,6 +157,7 @@ API.IO.transfer(me, dst, API.resource.fluid("minecraft:water", 1000));
 - 处理器抛异常：只记日志，会话保留，下一个事件继续。
 - 共享的每 tick 预算用完后，未处理事件留在队列里等下一个 tick；每轮轮转起始控制器。
   单次派发仍受自己的看门狗限制。
+- 事件付不起能源费用时留在队列里，下一个 tick 重试。
 
 ## 9. 常见错误
 
@@ -169,3 +170,4 @@ API.IO.transfer(me, dst, API.resource.fluid("minecraft:water", 1000));
 | 处理器突然全部失效、变量清零 | 会话被重建：改过程序、或触发了看门狗 |
 | `getBlocksByLabel` 总是空数组 | 标签没提交、标签里没有方块、或方块没加载 |
 | `port contract violated` / `getReasonCode() == "PORT_CONTRACT"` | 存储端口报告的搬运量超出请求范围；查看服务器日志 |
+| `getReasonCode() == "UNKNOWN"` | 目标插入在提取后抛异常，目标库存状态未知，因此没有盲目回滚 |

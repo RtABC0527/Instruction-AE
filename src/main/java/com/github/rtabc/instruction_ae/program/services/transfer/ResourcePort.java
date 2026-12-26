@@ -25,10 +25,23 @@ import com.github.rtabc.instruction_ae.program.services.resource.resource.Resour
  * <p>The executor cannot repair a port that changes inventory internally but reports a different
  * amount. Keeping the return value and the real inventory change identical is the
  * implementation's responsibility.</p>
+ *
+ * <p>Ports should not throw unexpectedly. If an insert/extract implementation throws, it must
+ * either have made no inventory change or be able to report the actual change; the executor
+ * cannot infer the amount from an exception. A target insert that throws is reported as
+ * {@code UNKNOWN} and is not blindly rolled back.</p>
  */
 public interface ResourcePort {
 
     String describe();
+
+    /**
+     * Identity of the physical storage behind this port. Two ports with the same identity are
+     * treated as the same endpoint by the planner, even when they use different faces.
+     */
+    default Object storageIdentity() {
+        return this;
+    }
 
     long insert(ResourceStack stack, TransferConfig config);
 

@@ -32,7 +32,9 @@ public class TransferResult {
         /** The execution budget ran out. */
         BUDGET,
         /** A port returned a value outside its contract; see {@code getLost()} for the damage. */
-        PORT_CONTRACT
+        PORT_CONTRACT,
+        /** The target insert threw and its inventory state is unknown; no rollback was attempted. */
+        UNKNOWN
     }
 
     private final Status status;

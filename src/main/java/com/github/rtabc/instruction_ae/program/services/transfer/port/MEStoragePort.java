@@ -20,6 +20,11 @@ public final class MEStoragePort implements ResourcePort {
     }
 
     @Override
+    public Object storageIdentity() {
+        return storage;
+    }
+
+    @Override
     public String describe() {
         return "ME storage";
     }

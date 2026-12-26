@@ -10,9 +10,10 @@ import java.util.List;
 /**
  * Execution stage: follows the plan, rolls back on failure and stops.
  *
- * <p>Nothing is lost within a single step: every extract is paired with an insert, and whatever
- * cannot be inserted is put back into the source. The part that cannot be put back is counted
- * in {@code lost}.</p>
+ * <p>Every extract is paired with an insert, and what a port reports as not inserted is put
+ * back into the source. The part that cannot be put back is counted in {@code lost}. If a target
+ * insert throws, its inventory may have changed partially; the executor does not guess and
+ * reports {@code UNKNOWN} instead of rolling back blindly.</p>
  */
 public final class TransferExecutor {
 
@@ -25,7 +26,15 @@ public final class TransferExecutor {
                                          ResourceStack want,
                                          TransferConfig config,
                                          ProgramExecutionBudget budget) {
-        if (plan == null || plan.isEmpty()) {
+        if (plan == null) {
+            return build(config, want, TransferResult.Status.FAILED, 0L, 0L, -1,
+                    TransferResult.FailureReason.NO_MOVES);
+        }
+        if (plan.isFailed()) {
+            return new TransferResult(TransferResult.Status.FAILED, want, config, 0L,
+                    plan.error(), 0L, -1, TransferResult.FailureReason.PORT_CONTRACT);
+        }
+        if (plan.isEmpty()) {
             return build(config, want, TransferResult.Status.FAILED, 0L, 0L, -1,
                     TransferResult.FailureReason.NO_MOVES);
         }
@@ -67,12 +76,12 @@ public final class TransferExecutor {
             try {
                 rawPut = move.to().insert(want.withAmount(got), config);
             } catch (RuntimeException e) {
-                // The source has already lost got; a failed insert must put it back.
-                LOG.warn("Insert into {} failed: {}", move.to().describe(), e.getMessage());
-                long returned = rollbackInsert(move.from(), want, got, config);
-                lost += got - returned;
+                // The target may have changed its inventory before throwing. We cannot know
+                // how much was inserted, so rolling back the whole got would risk duplication.
+                LOG.warn("Insert into {} failed after extracting {} from {}; target state is unknown",
+                        move.to().describe(), got, move.from().describe(), e);
                 return stop(config, want, moved, plan.planned(), lost, i,
-                        TransferResult.FailureReason.ROLLBACK);
+                        TransferResult.FailureReason.UNKNOWN);
             }
             boolean targetContractBroken = rawPut < 0 || rawPut > got;
             if (targetContractBroken) {
@@ -187,6 +196,7 @@ public final class TransferExecutor {
             case PORT_CONTRACT -> lost > 0
                     ? "warning: port contract violated; " + lost + " resource lost"
                     : "port contract violated";
+            case UNKNOWN -> "target insert failed; resource state is unknown";
         };
     }
 }

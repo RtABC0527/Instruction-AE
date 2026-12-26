@@ -20,10 +20,12 @@ public final class EnergyBlockPort implements ResourcePort {
 
     private final IEnergyStorage insertStorage;
     private final IEnergyStorage extractStorage;
+    private final BlockEntity storageIdentity;
 
-    private EnergyBlockPort(IEnergyStorage insertStorage, IEnergyStorage extractStorage) {
+    private EnergyBlockPort(IEnergyStorage insertStorage, IEnergyStorage extractStorage, BlockEntity storageIdentity) {
         this.insertStorage = insertStorage;
         this.extractStorage = extractStorage;
+        this.storageIdentity = storageIdentity;
     }
 
     @Nullable
@@ -45,7 +47,12 @@ public final class EnergyBlockPort implements ResourcePort {
         if (insert == null && extract == null) {
             return null;
         }
-        return new EnergyBlockPort(insert, extract);
+        return new EnergyBlockPort(insert, extract, be);
+    }
+
+    @Override
+    public Object storageIdentity() {
+        return storageIdentity;
     }
 
     @Override

@@ -75,4 +75,9 @@ public final class EventQueue {
     public void clear() {
         events.clear();
     }
+
+    /** Removes only events of one topic, preserving one-shot events of other topics. */
+    public void clearTopic(String topic) {
+        events.removeIf(event -> event.topic().equals(topic));
+    }
 }

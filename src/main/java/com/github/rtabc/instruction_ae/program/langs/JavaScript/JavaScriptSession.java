@@ -3,6 +3,7 @@ package com.github.rtabc.instruction_ae.program.langs.JavaScript;
 import com.github.rtabc.instruction_ae.program.event.EventRegistry;
 import com.github.rtabc.instruction_ae.program.event.ProgramEvent;
 import com.github.rtabc.instruction_ae.program.exceptions.ProgramException;
+import com.github.rtabc.instruction_ae.program.exceptions.ProgramStopException;
 import com.github.rtabc.instruction_ae.program.execute.ProgramContext;
 import com.github.rtabc.instruction_ae.program.langs.JavaScript.API.API;
 import com.github.rtabc.instruction_ae.program.langs.ProgramSession;
@@ -31,7 +32,7 @@ public final class JavaScriptSession implements ProgramSession {
     private static final Logger LOG = LoggerFactory.getLogger(JavaScriptSession.class);
 
     /** Extra time granted on top of the budget before the watchdog interrupts. */
-    private static final long INTERRUPT_GRACE_MILLIS = 200L;
+    private static final long INTERRUPT_GRACE_MILLIS = 20L;
 
     private final Context context;
     private final Value eventFactory;
@@ -141,6 +142,10 @@ public final class JavaScriptSession implements ProgramSession {
 
         try {
             for (EventRegistry.EventHandler eventHandler : registry.matching(event.topic())) {
+                // A once-handler must not be retried forever when its execution fails.
+                if (eventHandler.isOnce()) {
+                    registry.unregister(eventHandler);
+                }
                 try {
                     eventHandler.function().execute(payload);
                 } catch (PolyglotException e) {
@@ -150,12 +155,17 @@ public final class JavaScriptSession implements ProgramSession {
                         close();
                         throw new ProgramException("Execution interrupted after " + maxMillis + "ms");
                     }
-                    throw new ProgramException("Handler for '" + event.topic()
-                            + "' failed: " + JavaScriptLanguage.formatError(e));
-                }
-
-                if (eventHandler.isOnce()) {
-                    registry.unregister(eventHandler);
+                    Throwable host = e.isHostException() ? e.asHostException() : null;
+                    if (host instanceof ProgramStopException) {
+                        throw new ProgramException("Execution stopped: " + host.getMessage());
+                    }
+                    LOG.warn("Handler for '{}' failed: {}", event.topic(),
+                            JavaScriptLanguage.formatError(e));
+                } catch (RuntimeException e) {
+                    if (e instanceof ProgramStopException) {
+                        throw new ProgramException("Execution stopped: " + e.getMessage());
+                    }
+                    LOG.warn("Handler for '{}' failed: {}", event.topic(), e.toString());
                 }
             }
         } finally {
