@@ -49,6 +49,9 @@ public class NavigationRender {
         if (player == null) return;
 
         ItemStack hold = mc.player.getMainHandItem();
+        if (!hold.is(ModItems.MEMORY_CARD.get())) {
+            hold = mc.player.getOffhandItem();
+        }
         if (hold != last) {
             last = hold;
 

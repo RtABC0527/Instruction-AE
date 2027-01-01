@@ -101,6 +101,9 @@ public class HighlightRender {
         if (mc.level == null) return;
 
         ItemStack hold = mc.player.getMainHandItem();
+        if (!hold.is(ModItems.MEMORY_CARD.get())) {
+            hold = mc.player.getOffhandItem();
+        }
         Item item = hold.getItem();
         boolean isCard = item == ModItems.MEMORY_CARD.get();
         CompoundTag labels = isCard

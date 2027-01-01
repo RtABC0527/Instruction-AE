@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
@@ -49,7 +50,7 @@ public class MemoryCardScreen extends Screen {
 
     private static final int MAX_LABELS = 20;
 
-    private CompoundTag tag = new CompoundTag();
+    private final InteractionHand hand;
 
     private int page    = 1;
     private int maxPage = 1;
@@ -62,8 +63,23 @@ public class MemoryCardScreen extends Screen {
     private Button nextPageButton;
     private Button previousPageButton;
 
-    public MemoryCardScreen() {
+    public MemoryCardScreen(InteractionHand hand) {
         super(Component.literal(""));
+        this.hand = hand;
+    }
+
+    private ItemStack card() {
+        if (minecraft == null || minecraft.player == null) return ItemStack.EMPTY;
+        return minecraft.player.getItemInHand(hand);
+    }
+
+    private CompoundTag currentTag() {
+        ItemStack stack = card();
+        return stack.is(ModItems.MEMORY_CARD.get()) ? stack.getOrCreateTag() : new CompoundTag();
+    }
+
+    private CompoundTag currentLabels() {
+        return currentTag().getCompound(TAG_KEY_LABELS);
     }
 
     @Override
@@ -71,7 +87,6 @@ public class MemoryCardScreen extends Screen {
         super.init();
 
         if(minecraft == null || minecraft.player==null) return;
-        tag = minecraft.player.getMainHandItem().getOrCreateTag();
 
         Arrays.fill(labelButtons, null);
         Arrays.fill(removeLabelButtons, null);
@@ -85,13 +100,9 @@ public class MemoryCardScreen extends Screen {
         panelX = (width  - panelW) / 2;
         panelY = (height - panelH) / 2;
 
-        CompoundTag labelTags = tag.getCompound(TAG_KEY_LABELS);
-
         int listTop    = panelY + 2 * ROW_H;
         int listBottom = panelY + panelH - ROW_H;
         int capacity   = Math.max(Math.min(MAX_LABELS, (listBottom - listTop) / ROW_H),1);
-
-        maxPage = Math.max(1, (int) Math.ceil(labelTags.size() / (double) capacity));;
 
         int addW    = 60;
         int searchW = panelW - addW - GAP * 2;
@@ -103,7 +114,7 @@ public class MemoryCardScreen extends Screen {
         searchBox.setResponder(
                 text -> {
                     page = 1;
-                    rebuildLabelList(listTop, labelTags, capacity);
+                    rebuildLabelList(listTop, capacity);
                 }
         );
 
@@ -118,7 +129,7 @@ public class MemoryCardScreen extends Screen {
                 Component.translatable("gui.instruction_ae.button.memory_card.next"),
                 (b) -> {
                     page = Mth.clamp(page + 1, 1, maxPage);
-                    rebuildLabelList(listTop, labelTags, capacity);
+                    rebuildLabelList(listTop, capacity);
                 }
         ).bounds(panelX + panelW/3*2 - 2*GAP , listBottom , 60, WIDGET_H).build();
 
@@ -126,7 +137,7 @@ public class MemoryCardScreen extends Screen {
                 Component.translatable("gui.instruction_ae.button.memory_card.prev"),
                 (b) -> {
                     page = Mth.clamp(page - 1, 1, maxPage);
-                    rebuildLabelList(listTop, labelTags, capacity);
+                    rebuildLabelList(listTop, capacity);
                 }
         ).bounds(panelX, listBottom, 60, WIDGET_H).build();
 
@@ -135,10 +146,14 @@ public class MemoryCardScreen extends Screen {
         addRenderableWidget(nextPageButton);
         addRenderableWidget(previousPageButton);
 
-        rebuildLabelList(listTop, labelTags, capacity);
+        rebuildLabelList(listTop, capacity);
     }
 
-    private void rebuildLabelList(int listTop, CompoundTag labelTags, int capacity) {
+    private void rebuildLabelList(int listTop, int capacity) {
+        // Read the labels again instead of keeping the CompoundTag passed to init(): the item or
+        // its NBT can be replaced while the screen is open (server sync, another edit, etc.).
+        CompoundTag labelTags = currentLabels();
+
         for (int i = 0; i < MAX_LABELS; i++) {
             if (labelButtons[i]     != null) removeWidget(labelButtons[i]);
             if (removeLabelButtons[i] != null) removeWidget(removeLabelButtons[i]);
@@ -179,7 +194,7 @@ public class MemoryCardScreen extends Screen {
                     Component.literal("%s(%d)".formatted(label, labelTags.getLongArray(label).length)),
                     (b) -> {
                         ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
-                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.SELECT, label));
+                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.SELECT, hand, label));
                         if (minecraft != null) {
                             minecraft.setScreen(null);
                         }
@@ -191,11 +206,11 @@ public class MemoryCardScreen extends Screen {
                     Component.translatable("gui.instruction_ae.button.memory_card.remove").withStyle(ChatFormatting.RED),
                     (b) -> {
                         ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
-                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CLEAR, label));
+                                new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CLEAR, hand, label));
                         if (minecraft != null && minecraft.player != null) {
-                            MemoryCard.clearLabel(minecraft.player.getMainHandItem(), label);
+                            MemoryCard.clearLabel(card(), label);
                         }
-                        rebuildLabelList(top, labelTags, count);
+                        rebuildLabelList(top, count);
                     }
             ).bounds(left + panelW/3 - GAP, top + i * ROW_H , panelW/3 - 2*GAP, WIDGET_H).build();
             addRenderableWidget(removeLabelButtons[i]);
@@ -208,7 +223,7 @@ public class MemoryCardScreen extends Screen {
                     (b) -> {
                         ClientNavigationManager.stop();
                         if (navigate) {
-                            Set<BlockPos> pos = Arrays.stream(tag.getCompound(TAG_KEY_LABELS).getLongArray(label)).mapToObj(BlockPos::of).collect(Collectors.toUnmodifiableSet());
+                            Set<BlockPos> pos = Arrays.stream(currentLabels().getLongArray(label)).mapToObj(BlockPos::of).collect(Collectors.toUnmodifiableSet());
                             if(!pos.isEmpty()) {
                                 ClientHighlightManager.clear();
                                 ClientNavigationManager.start(label, pos);
@@ -224,12 +239,13 @@ public class MemoryCardScreen extends Screen {
                                 }else {
                                     minecraft.player.displayClientMessage(Component.translatable("gui.instruction_ae.button.memory_card.cancel_navigation"), true);
 
-                                    ItemStack hold = minecraft.player.getMainHandItem();
+                                    ItemStack hold = card();
                                     if(!hold.is(ModItems.MEMORY_CARD.get())) return;
-                                    Set<String> keys = hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getAllKeys();
+                                    CompoundTag labels = currentLabels();
+                                    Set<String> keys = labels.getAllKeys();
 
                                     for (String key : keys) {
-                                        Arrays.stream(hold.getOrCreateTag().getCompound(TAG_KEY_LABELS).getLongArray(key))
+                                        Arrays.stream(labels.getLongArray(key))
                                                 .mapToObj(BlockPos::of)
                                                 .filter(p -> {
                                                     if (minecraft.level != null) {
@@ -258,7 +274,7 @@ public class MemoryCardScreen extends Screen {
 
         pGuiGraphics.drawString(
                 this.font,
-                Component.translatable("gui.instruction_ae.text.memory_card.label_now", tag.getString(TAG_KEY_LABEL_NOW)),
+                Component.translatable("gui.instruction_ae.text.memory_card.label_now", currentTag().getString(TAG_KEY_LABEL_NOW)),
                 panelX, panelY, 0xFFFFFFFF
         );
 
@@ -286,18 +302,18 @@ public class MemoryCardScreen extends Screen {
     private void addSetLabelAndQuit() {
         String name = searchBox.getValue();
         if (name != null && !name.isBlank()) {
-            if (minecraft != null && minecraft.player != null) {
-                ItemStack stack = minecraft.player.getMainHandItem();
-                MemoryCard.addLabel(stack, name);
-                MemoryCard.selectLabel(stack, name);
-                if (!MemoryCard.hasLabel(stack, name)) {
-                    minecraft.player.displayClientMessage(
-                            Component.translatable("warn.instruction_ae.label_limit_reached"), true);
-                    return;
-                }
+            if (minecraft == null || minecraft.player == null) return;
+            ItemStack stack = card();
+            if (!stack.is(ModItems.MEMORY_CARD.get())) return;
+            MemoryCard.addLabel(stack, name);
+            MemoryCard.selectLabel(stack, name);
+            if (!MemoryCard.hasLabel(stack, name)) {
+                minecraft.player.displayClientMessage(
+                        Component.translatable("warn.instruction_ae.label_limit_reached"), true);
+                return;
             }
             ModNetworkHandler.INSTRUCTION_AE_NET_CHANNEL.sendToServer(
-                    new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CREATE, name));
+                    new MemoryCardLabelPacket(MemoryCardLabelPacket.Action.CREATE, hand, name));
         }
         if (this.minecraft != null) this.minecraft.setScreen(null);
     }

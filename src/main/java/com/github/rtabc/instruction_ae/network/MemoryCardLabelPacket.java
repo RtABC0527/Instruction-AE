@@ -4,6 +4,7 @@ import com.github.rtabc.instruction_ae.init.ModItems;
 import com.github.rtabc.instruction_ae.item.MemoryCard;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -27,20 +28,26 @@ public class MemoryCardLabelPacket {
     }
 
     private final Action action;
+    private final InteractionHand hand;
     private final String labelName;
 
-    public MemoryCardLabelPacket(Action action, String labelName) {
+    public MemoryCardLabelPacket(Action action, InteractionHand hand, String labelName) {
         this.action = action;
+        this.hand = hand;
         this.labelName = labelName;
     }
 
     public static void encode(MemoryCardLabelPacket packet, FriendlyByteBuf buf) {
         buf.writeEnum(packet.action);
+        buf.writeEnum(packet.hand);
         buf.writeUtf(packet.labelName);
     }
 
     public static MemoryCardLabelPacket decode(FriendlyByteBuf buf) {
-        return new MemoryCardLabelPacket(buf.readEnum(Action.class), buf.readUtf());
+        return new MemoryCardLabelPacket(
+                buf.readEnum(Action.class),
+                buf.readEnum(InteractionHand.class),
+                buf.readUtf());
     }
 
     public static void handle(MemoryCardLabelPacket packet, Supplier<NetworkEvent.Context> ctx) {
@@ -48,8 +55,9 @@ public class MemoryCardLabelPacket {
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
             if (player == null) return;
+            if (packet.hand == null) return;
 
-            ItemStack stack = player.getMainHandItem();
+            ItemStack stack = player.getItemInHand(packet.hand);
             if (stack.isEmpty() || !stack.is(ModItems.MEMORY_CARD.get())) return;
             if (packet.labelName == null || packet.labelName.isBlank()) return;
 

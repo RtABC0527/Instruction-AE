@@ -56,7 +56,7 @@ public class MemoryCard extends Item {
     public @NotNull InteractionResultHolder<ItemStack> use(Level pLevel, @NotNull Player pPlayer, @NotNull InteractionHand pUsedHand) {
         if(!pLevel.isClientSide) return InteractionResultHolder.pass(pPlayer.getItemInHand(pUsedHand));
         Minecraft.getInstance().setScreen(
-                new MemoryCardScreen()
+                new MemoryCardScreen(pUsedHand)
         );
         return InteractionResultHolder.success(pPlayer.getItemInHand(pUsedHand));
     }
