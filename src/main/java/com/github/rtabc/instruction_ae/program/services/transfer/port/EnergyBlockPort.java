@@ -62,29 +62,35 @@ public final class EnergyBlockPort implements ResourcePort {
 
     @Override
     public long insert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, false);
+        return rawInsert(stack, insertStorage, false);
     }
 
     @Override
     public long simulateInsert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, true);
+        return rawInsert(stack, insertStorage, true);
+    }
+
+    @Override
+    public long rollbackInsert(ResourceStack stack, TransferConfig config) {
+        // Return to the storage the energy was extracted from, not the target-facing one.
+        return rawInsert(stack, extractStorage, false);
     }
 
     @Override
     public long extract(ResourceStack stack, TransferConfig config) {
-        return rawExtract(stack, false);
+        return rawExtract(stack, extractStorage, false);
     }
 
     @Override
     public long simulateExtract(ResourceStack stack, TransferConfig config) {
-        return rawExtract(stack, true);
+        return rawExtract(stack, extractStorage, true);
     }
 
-    private long rawInsert(ResourceStack stack, boolean simulate) {
-        if (insertStorage == null || !(stack.key() instanceof EnergyResourceKey)) {
+    private long rawInsert(ResourceStack stack, IEnergyStorage storage, boolean simulate) {
+        if (storage == null || !(stack.key() instanceof EnergyResourceKey)) {
             return 0L;
         }
-        if (!insertStorage.canReceive()) {
+        if (!storage.canReceive()) {
             return 0L;
         }
 
@@ -93,14 +99,15 @@ public final class EnergyBlockPort implements ResourcePort {
 
         while (remaining > 0) {
             int chunk = (int) Math.min(remaining, Integer.MAX_VALUE);
-            int got = insertStorage.receiveEnergy(chunk, simulate);
+            int got = storage.receiveEnergy(chunk, simulate);
             if (got <= 0) {
                 break;
             }
 
             inserted += got;
             remaining -= got;
-            if (got < chunk) {
+            // One simulated call is a safe lower bound; more would recount the same capacity.
+            if (simulate || got < chunk) {
                 break;
             }
         }
@@ -108,11 +115,11 @@ public final class EnergyBlockPort implements ResourcePort {
         return inserted;
     }
 
-    private long rawExtract(ResourceStack stack, boolean simulate) {
-        if (extractStorage == null || !(stack.key() instanceof EnergyResourceKey)) {
+    private long rawExtract(ResourceStack stack, IEnergyStorage storage, boolean simulate) {
+        if (storage == null || !(stack.key() instanceof EnergyResourceKey)) {
             return 0L;
         }
-        if (!extractStorage.canExtract()) {
+        if (!storage.canExtract()) {
             return 0L;
         }
 
@@ -121,14 +128,15 @@ public final class EnergyBlockPort implements ResourcePort {
 
         while (remaining > 0) {
             int chunk = (int) Math.min(remaining, Integer.MAX_VALUE);
-            int got = extractStorage.extractEnergy(chunk, simulate);
+            int got = storage.extractEnergy(chunk, simulate);
             if (got <= 0) {
                 break;
             }
 
             extracted += got;
             remaining -= got;
-            if (got < chunk) {
+            // Same cumulative-simulation problem as insert: stop after the simulated call.
+            if (simulate || got < chunk) {
                 break;
             }
         }

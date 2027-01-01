@@ -159,7 +159,7 @@ public final class TransferExecutor {
         }
         long returned;
         try {
-            returned = port.insert(want.withAmount(amount), config);
+            returned = port.rollbackInsert(want.withAmount(amount), config);
         } catch (RuntimeException e) {
             LOG.warn("Rollback of {} {} failed: {}", amount, want.getID(), e.getMessage());
             return 0L;

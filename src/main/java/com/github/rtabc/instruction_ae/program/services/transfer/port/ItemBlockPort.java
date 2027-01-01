@@ -65,12 +65,19 @@ public final class ItemBlockPort implements ResourcePort {
 
     @Override
     public long insert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, config, false);
+        return rawInsert(stack, insertHandler, config.getInsertSlots());
     }
 
     @Override
     public long simulateInsert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, config, true);
+        return simulateInsert(stack, insertHandler, config.getInsertSlots());
+    }
+
+    @Override
+    public long rollbackInsert(ResourceStack stack, TransferConfig config) {
+        // Return what was extracted to the same handler and slots, not through the target's
+        // insert configuration. Otherwise a failed move can lose items to a different face.
+        return rawInsert(stack, extractHandler, config.getExtractSlots());
     }
 
     @Override
@@ -83,8 +90,8 @@ public final class ItemBlockPort implements ResourcePort {
         return rawExtract(stack, config, true);
     }
 
-    private long rawInsert(ResourceStack stack, TransferConfig config, boolean simulate) {
-        if (insertHandler == null || !(stack.key() instanceof ItemResourceKey key)) {
+    private long rawInsert(ResourceStack stack, IItemHandler handler, int[] configuredSlots) {
+        if (handler == null || !(stack.key() instanceof ItemResourceKey key)) {
             return 0L;
         }
 
@@ -100,11 +107,11 @@ public final class ItemBlockPort implements ResourcePort {
             }
 
             int before = toInsert.getCount();
-            for (int slot : slots(config.getInsertSlots(), insertHandler.getSlots())) {
+            for (int slot : slots(configuredSlots, handler.getSlots())) {
                 if (toInsert.isEmpty()) {
                     break;
                 }
-                toInsert = insertHandler.insertItem(slot, toInsert, simulate);
+                toInsert = handler.insertItem(slot, toInsert, false);
             }
 
             int done = before - toInsert.getCount();
@@ -115,6 +122,39 @@ public final class ItemBlockPort implements ResourcePort {
             if (done < before) {
                 break;
             }
+        }
+
+        return inserted;
+    }
+
+    /**
+     * Simulates inserting into every slot independently.
+     *
+     * <p>Simulation cannot mutate the handler, so the old batch loop measured the same free
+     * space once per batch and multiplied it by the item count. Looking at each slot once
+     * instead gives the real free capacity of the configured slots.</p>
+     */
+    private long simulateInsert(ResourceStack stack, IItemHandler handler, int[] configuredSlots) {
+        if (handler == null || !(stack.key() instanceof ItemResourceKey key)) {
+            return 0L;
+        }
+
+        int maxPerStack = key.getMaxStackSize();
+        long limit = stack.amount();
+        long inserted = 0;
+
+        for (int slot : slots(configuredSlots, handler.getSlots())) {
+            if (inserted >= limit) {
+                break;
+            }
+            int want = (int) Math.min(limit - inserted, maxPerStack);
+            ItemStack attempt = key.toStack(want);
+            if (attempt.isEmpty()) {
+                break;
+            }
+            ItemStack remainder = handler.insertItem(slot, attempt, true);
+            int accepted = attempt.getCount() - remainder.getCount();
+            inserted += Math.max(0, Math.min(attempt.getCount(), accepted));
         }
 
         return inserted;

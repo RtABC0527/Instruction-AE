@@ -45,6 +45,18 @@ public interface ResourcePort {
 
     long insert(ResourceStack stack, TransferConfig config);
 
+    /**
+     * Puts resources back after an extract from this port, using the same side, handler and
+     * slots the extract came from rather than the target-facing insert configuration.
+     *
+     * <p>The default falls back to {@link #insert}. Ports whose extract endpoint differs from
+     * their insert endpoint (different faces, slot filters or capability instances) must
+     * override this; otherwise a failed move can lose resources that have nowhere to return.</p>
+     */
+    default long rollbackInsert(ResourceStack stack, TransferConfig config) {
+        return insert(stack, config);
+    }
+
     long extract(ResourceStack stack, TransferConfig config);
 
     long simulateInsert(ResourceStack stack, TransferConfig config);

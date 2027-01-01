@@ -64,26 +64,33 @@ public final class FluidBlockPort implements ResourcePort {
 
     @Override
     public long insert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, false);
+        return rawInsert(stack, insertHandler, false);
     }
 
     @Override
     public long simulateInsert(ResourceStack stack, TransferConfig config) {
-        return rawInsert(stack, true);
+        return rawInsert(stack, insertHandler, true);
+    }
+
+    @Override
+    public long rollbackInsert(ResourceStack stack, TransferConfig config) {
+        // The resource came out of this handler; returning it through the target-facing side
+        // could fail and lose it.
+        return rawInsert(stack, extractHandler, false);
     }
 
     @Override
     public long extract(ResourceStack stack, TransferConfig config) {
-        return rawExtract(stack, false);
+        return rawExtract(stack, extractHandler, false);
     }
 
     @Override
     public long simulateExtract(ResourceStack stack, TransferConfig config) {
-        return rawExtract(stack, true);
+        return rawExtract(stack, extractHandler, true);
     }
 
-    private long rawInsert(ResourceStack stack, boolean simulate) {
-        if (insertHandler == null || !(stack.key() instanceof FluidResourceKey key)) {
+    private long rawInsert(ResourceStack stack, IFluidHandler handler, boolean simulate) {
+        if (handler == null || !(stack.key() instanceof FluidResourceKey key)) {
             return 0L;
         }
 
@@ -97,7 +104,7 @@ public final class FluidBlockPort implements ResourcePort {
                 break;
             }
 
-            int got = insertHandler.fill(fluid,
+            int got = handler.fill(fluid,
                     simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
             if (got <= 0) {
                 break;
@@ -105,7 +112,9 @@ public final class FluidBlockPort implements ResourcePort {
 
             inserted += got;
             remaining -= got;
-            if (got < chunk) {
+            // A simulation cannot see the state change of the previous call, so a second call
+            // would count the same tank space again. One call is a safe lower bound.
+            if (simulate || got < chunk) {
                 break;
             }
         }
@@ -113,8 +122,8 @@ public final class FluidBlockPort implements ResourcePort {
         return inserted;
     }
 
-    private long rawExtract(ResourceStack stack, boolean simulate) {
-        if (extractHandler == null || !(stack.key() instanceof FluidResourceKey key)) {
+    private long rawExtract(ResourceStack stack, IFluidHandler handler, boolean simulate) {
+        if (handler == null || !(stack.key() instanceof FluidResourceKey key)) {
             return 0L;
         }
 
@@ -128,7 +137,7 @@ public final class FluidBlockPort implements ResourcePort {
                 break;
             }
 
-            FluidStack drained = extractHandler.drain(request,
+            FluidStack drained = handler.drain(request,
                     simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
             if (drained == null || drained.isEmpty()) {
                 break;
@@ -141,7 +150,8 @@ public final class FluidBlockPort implements ResourcePort {
 
             extracted += got;
             remaining -= got;
-            if (got < chunk) {
+            // Same cumulative-simulation problem as insert: stop after the simulated call.
+            if (simulate || got < chunk) {
                 break;
             }
         }
