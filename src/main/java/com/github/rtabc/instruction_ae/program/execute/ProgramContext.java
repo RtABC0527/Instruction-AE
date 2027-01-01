@@ -18,6 +18,9 @@ public interface ProgramContext {
     /** get block pos by label stored in machine */
     List<BlockPos> getBlockByLabel(String label);
 
+    /** whether the machine has this label, even when its blocks are not loaded */
+    boolean hasLabel(String label);
+
     /** log */
     void log(String message);
 

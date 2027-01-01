@@ -40,6 +40,7 @@ Only the `tick` topic exists today.
 ```js
 const blocks = API.world.getBlocksByLabel("src");   // ScriptBlock[]
 const first  = blocks[0];
+API.world.hasLabel("src");                          // boolean
 const there  = API.world.getBlockByXYZ(10, 64, -3); // ScriptBlock or null
 API.world.isLoaded(10, 64, -3);                     // boolean
 API.world.getDimension();                           // "minecraft:overworld"
@@ -51,9 +52,10 @@ API.world.isRaining();
 `ScriptBlock` provides `getX()` / `getY()` / `getZ()` / `getBlockID()` / `getBlockEntityType()` /
 `getTags()` / `describe()`. It can be the source or the target of a transfer.
 
-> `getBlocksByLabel` returns an empty array in three different situations: the label does not
-> exist, the label has no blocks, or the blocks are not loaded. Scripts cannot distinguish them.
-> First check that the label was actually submitted (right clicking the controller reports the count).
+> `getBlocksByLabel` only returns loaded blocks. Use `hasLabel` to check whether the controller
+> stores the label at all; when `hasLabel` is true but the array is empty, the label's blocks are
+> all unloaded (or the label itself is empty).
+> You can also check that the label was actually submitted (right clicking the controller reports the count).
 
 ## 4. Describing resources
 

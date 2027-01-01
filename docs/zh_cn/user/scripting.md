@@ -39,6 +39,7 @@ API.off(handle)             // 手动注销，handle 是 on/once 的返回值
 ```js
 const blocks = API.world.getBlocksByLabel("src");   // ScriptBlock[]
 const first  = blocks[0];
+API.world.hasLabel("src");                          // boolean
 const there  = API.world.getBlockByXYZ(10, 64, -3); // ScriptBlock 或 null
 API.world.isLoaded(10, 64, -3);                     // boolean
 API.world.getDimension();                           // "minecraft:overworld"
@@ -51,8 +52,9 @@ API.world.isRaining();
 
 它既能当搬运的源，也能当目标。
 
-> 注意：`getBlocksByLabel` 在「标签不存在」「标签没有方块」「方块不在加载范围内」三种情况下都返回空数组，
-> 脚本无法区分。排查时先确认标签真的提交过（右键控制器会提示写入数量）。
+> 注意：`getBlocksByLabel` 只返回已加载的方块。先用 `hasLabel` 判断控制器是否保存了这个标签；
+> `hasLabel` 为真但数组为空，说明标签里的方块都没加载（或标签本身为空）。
+> 排查时也可以确认标签真的提交过（右键控制器会提示写入数量）。
 
 ## 4. 描述资源
 

@@ -61,6 +61,13 @@ public class ProgramContextImpl implements ProgramContext {
     }
 
     @Override
+    public boolean hasLabel(String label) {
+        if (label == null || label.isBlank()) return false;
+        CompoundTag labels = host.getLabels();
+        return labels != null && labels.contains(label);
+    }
+
+    @Override
     public void log(String message) {
         budget.consumeLog();
         log.info(message);

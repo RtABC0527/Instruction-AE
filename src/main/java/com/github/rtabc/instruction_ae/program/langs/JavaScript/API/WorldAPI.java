@@ -20,6 +20,13 @@ public class WorldAPI {
                 .toArray(ScriptBlock[]::new);
     }
 
+    /** Whether the controller has this label, even if its blocks are not loaded. */
+    @HostAccess.Export
+    public boolean hasLabel(String label){
+        ctx.budget().checkTime();
+        return ctx.hasLabel(label);
+    }
+
     @HostAccess.Export
     public ScriptBlock getBlockByXYZ(int x, int y, int z){
         ctx.budget().checkTime();
