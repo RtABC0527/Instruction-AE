@@ -8,8 +8,7 @@
 | 2 | `WorldAPI.getBlocksByLabel` | 只返回已加载方块；`WorldAPI.hasLabel` 可区分「标签不存在」，但「标签为空」与「方块都未加载」仍都返回空数组 |
 | 3 | 事件源 | 只有 `tick` 一个 topic；`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
 | 4 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
-| 5 | `src/main/resources/.../ae2guide` | 引导资源存在，但从未注册 |
-| 6 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
-| 7 | `EventQueue` | 满了总是丢最旧事件；一次性/非 tick 事件可能丢失（tick 在入队前已合并） |
+| 5 | `ProgramRuntime` | 假定只在服务端线程被调用，没有任何断言；被别的线程碰到会直接崩 Graal |
+| 6 | `EventQueue` | 满了总是丢最旧事件；一次性/非 tick 事件可能丢失（tick 在入队前已合并） |
 
 没有列在这里但值得记住的：**没有自动化测试**，改动后按 [extending.md](extending.md) 第 5 节手测。
