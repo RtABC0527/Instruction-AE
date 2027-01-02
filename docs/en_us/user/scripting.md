@@ -22,13 +22,14 @@ The session is rebuilt (and variables are reset) when the **program is edited**,
 ## 2. Events
 
 ```js
-API.on("tick", fn)          // every tick event (about once per second)
-API.on("tick", 5, fn)       // every 5th tick event (about every 5 seconds)
-API.once("tick", fn)        // fires once, then unregisters itself
-API.off(handle)             // unregister manually; handle is what on/once returned
+API.on("tick", fn)                     // every tick event (about once per second)
+API.on("tick", { interval: 5 }, fn)    // every 5th tick event (about every 5 seconds)
+API.once("tick", fn)                   // fires once, then unregisters itself
+API.off(handle)                        // unregister manually; handle is what on/once returned
 ```
 
-- The second argument counts **events**, not game ticks. `tick` arrives about once per second,
+- The only option is `interval`; an unknown key throws an error. It counts **events**, not game
+  ticks. Omitting it or setting `0` fires on every event. `tick` arrives about once per second,
   so `5` means roughly 5 seconds.
 - Handler signature is `(event) => void`; return values are ignored.
 - The event object is `{ type, gameTime, sequence }`.

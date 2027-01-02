@@ -22,13 +22,14 @@ API.on("tick", () => {          // 每个 tick 事件调用一次
 ## 2. 事件
 
 ```js
-API.on("tick", fn)          // 每个 tick 事件（约每秒一次）
-API.on("tick", 5, fn)       // 每 5 个 tick 事件（约每 5 秒）
-API.once("tick", fn)        // 触发一次后自动注销
-API.off(handle)             // 手动注销，handle 是 on/once 的返回值
+API.on("tick", fn)                     // 每个 tick 事件（约每秒一次）
+API.on("tick", { interval: 5 }, fn)    // 每 5 个 tick 事件（约每 5 秒）
+API.once("tick", fn)                   // 触发一次后自动注销
+API.off(handle)                        // 手动注销，handle 是 on/once 的返回值
 ```
 
-- 第二个参数是**事件个数**，不是游戏刻。`tick` 事件约每秒一个，所以 `5` ≈ 5 秒。
+- 配置对象目前只有 `interval` 一个选项，未知键会抛错。它是**事件个数**，不是游戏刻；省略或填
+  `0` 表示每个事件都触发。`tick` 事件约每秒一个，所以 `5` ≈ 5 秒。
 - 处理器签名 `(event) => void`，返回值被忽略。
 - `event` 对象：`{ type, gameTime, sequence }`。
 

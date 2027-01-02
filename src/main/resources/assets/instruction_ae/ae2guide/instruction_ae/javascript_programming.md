@@ -38,14 +38,15 @@ Losing power or the controller's channel only pauses execution; variables are ke
 ## Events
 
 ```js
-API.on("tick", fn)          // every tick event, about once per second
-API.on("tick", 5, fn)       // every 5th tick event, about every 5 seconds
-API.once("tick", fn)        // runs once and unregisters itself
-API.off(handle)             // unregister a handler returned by on/once
+API.on("tick", fn)                     // every tick event, about once per second
+API.on("tick", { interval: 5 }, fn)    // every 5th tick event, about every 5 seconds
+API.once("tick", fn)                   // runs once and unregisters itself
+API.off(handle)                        // unregister a handler returned by on/once
 ```
 
-- The interval argument counts **events**, not game ticks. For `tick`, interval `5` is roughly
-  five seconds.
+- The only option is `interval`; an unknown key throws an error. It counts **events**, not game
+  ticks. For `tick`, interval `5` is roughly five seconds. Omitting `interval` or setting it to
+  `0` fires on every event.
 - Handler signature is `(event) => void`; the return value is ignored.
 - `event` contains `{ type, gameTime, sequence }`.
 - `tick` is the only topic available in this version.
