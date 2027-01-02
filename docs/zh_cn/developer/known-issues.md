@@ -4,7 +4,7 @@
 
 | # | 位置 | 问题 |
 |---|---|---|
-| 1 | `API.log` | 输出只写服务器日志，玩家在游戏里看不到（代码里有 TODO）。会正常计入日志行数预算 |
+| 1 | `API.log` | 输出只写服务器日志，玩家在游戏里看不到（代码里有 TODO）。会正常计入日志行数预算。**暂缓**：需要重新设计控制器界面为日志腾出位置 |
 | 2 | `WorldAPI.getBlocksByLabel` | 只返回已加载方块；`WorldAPI.hasLabel` 可区分「标签不存在」，但「标签为空」与「方块都未加载」仍都返回空数组 |
 | 3 | 事件源 | 只有 `tick` 一个 topic；`grid:state` / `memory:changed` / `labels:applied` 都还没接 |
 | 4 | `JavaScriptSession` | 处理器异常只写日志，玩家看不到；被看门狗打断后状态静默丢失 |
