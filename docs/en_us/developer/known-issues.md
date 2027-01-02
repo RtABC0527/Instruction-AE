@@ -6,7 +6,7 @@ Ordered by impact. Check this list before touching related code.
 |---|---|---|
 | 1 | `API.log` | Output only goes to the server log; players cannot see it in-game (code has a TODO). It does count against the log-line budget. **Deferred**: the controller UI needs a redesign to make room for logs |
 | 2 | `WorldAPI.getBlocksByLabel` | Only loaded blocks are returned; `WorldAPI.hasLabel` distinguishes a missing label, but "label is empty" and "all blocks unloaded" still both return an empty array |
-| 3 | Event sources | Only `tick` exists; `grid:state` / `memory:changed` / `labels:applied` are not wired yet |
+| 3 | Event sources | Only `tick` exists |
 | 4 | `JavaScriptSession` | Handler exceptions are only logged; players see nothing. A watchdog interrupt silently loses state |
 | 5 | `ProgramRuntime` | Assumes it is only called from the server thread and asserts nothing; another thread touching it kills Graal |
 | 6 | `EventQueue` | When full it always drops the oldest event; one-shot/non-tick events can be lost (tick is coalesced before queueing) |
